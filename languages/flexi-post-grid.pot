@@ -1,0 +1,1211 @@
+# Copyright (C) 2025 CreativeWebUI
+# This file is distributed under the GPLv2 or later.
+msgid ""
+msgstr ""
+"Project-Id-Version: Flexi Post Grid 1.0.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/flexi-post-grid\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2025-09-13T10:15:07+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: flexi-post-grid\n"
+
+#. Plugin Name of the plugin
+#: flexipostgridbuilder.php
+#: flexipostgridbuilder.php:206
+msgid "Flexi Post Grid"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: flexipostgridbuilder.php
+msgid "https://creativewebui.com/flexi-post-grid/"
+msgstr ""
+
+#. Description of the plugin
+#: flexipostgridbuilder.php
+msgid "Create customizable post grids with advanced filtering, pagination, and Elementor integration. Includes preset grid styles so users can quickly design layouts without extra effort."
+msgstr ""
+
+#. Author of the plugin
+#: flexipostgridbuilder.php
+msgid "CreativeWebUI"
+msgstr ""
+
+#. Author URI of the plugin
+#: flexipostgridbuilder.php
+msgid "https://creativewebui.com"
+msgstr ""
+
+#: admin-dashboard.php:54
+#: flexipostgridbuilder.php:290
+msgid "Flexi Post Grid Settings"
+msgstr ""
+
+#: admin-dashboard.php:66
+msgid "Content Access"
+msgstr ""
+
+#: admin-dashboard.php:68
+msgid "Manually Include Post Types"
+msgstr ""
+
+#: admin-dashboard.php:71
+msgid "Select additional post types to include in your Flexi Post Grid widget."
+msgstr ""
+
+#: admin-dashboard.php:84
+msgid "Save Changes"
+msgstr ""
+
+#: admin-dashboard.php:94
+msgid "Need Help?"
+msgstr ""
+
+#: admin-dashboard.php:96
+msgid "Read our full step-by-step guide to get the most out of Flexi Post Grid."
+msgstr ""
+
+#: admin-dashboard.php:104
+msgid "View Documentation"
+msgstr ""
+
+#: admin-dashboard.php:117
+msgid "Upgrade to Flexi Post Grid Pro"
+msgstr ""
+
+#: admin-dashboard.php:120
+msgid "Unlock premium layouts, Image Animation, Custom Fields (Repeater), and more."
+msgstr ""
+
+#: admin-dashboard.php:134
+msgid "Go Pro and get all features"
+msgstr ""
+
+#: admin-dashboard.php:138
+msgid "Premium grid styles, animations, repeater fields, and more."
+msgstr ""
+
+#: admin-dashboard.php:144
+#: widgets/blog-grid-controls-content.php:118
+#: widgets/blog-grid-controls-content.php:668
+#: widgets/blog-grid-controls-style.php:107
+msgid "Upgrade"
+msgstr ""
+
+#: ajax-handler.php:13
+#: ajax-handler.php:459
+msgid "Security check failed."
+msgstr ""
+
+#: ajax-handler.php:100
+#: ajax-handler.php:107
+#: widgets/blog-grid-controls-content.php:317
+#: widgets/blog-grid-controls-content.php:411
+msgid "Read More"
+msgstr ""
+
+#: ajax-handler.php:382
+msgid "Uncategorized"
+msgstr ""
+
+#. translators: %s: number of comments.
+#: ajax-handler.php:389
+#: widgets/partials/editor-static-output.php:101
+#, php-format
+msgid "%s Comment"
+msgid_plural "%s Comments"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ajax-handler.php:423
+#: widgets/partials/editor-static-output.php:110
+msgid "No posts found."
+msgstr ""
+
+#: ajax-handler.php:465
+msgid "No post type specified"
+msgstr ""
+
+#: ajax-handler.php:470
+msgid "Invalid post type"
+msgstr ""
+
+#: flexipostgridbuilder.php:206
+msgid "requires"
+msgstr ""
+
+#: flexipostgridbuilder.php:206
+msgid "Elementor"
+msgstr ""
+
+#: flexipostgridbuilder.php:206
+msgid "to be installed and active."
+msgstr ""
+
+#: flexipostgridbuilder.php:218
+msgid "Flexi Post Grid Widgets"
+msgstr ""
+
+#: flexipostgridbuilder.php:302
+#: flexipostgridbuilder.php:303
+#: flexipostgridbuilder.php:362
+msgid "Upgrade to Pro"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:16
+msgid "Content"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:23
+msgid "Post Type"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:31
+msgid "Include Categories"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:39
+msgid "Exclude Categories"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:46
+msgid "Posts Per Page"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:54
+msgid "Post Order"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:58
+msgid "Descending"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:59
+msgid "Ascending"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:67
+msgid "Sort By"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:71
+#: widgets/blog-grid-controls-content.php:246
+msgid "Date"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:72
+msgid "Title"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:73
+#: widgets/blog-grid-controls-content.php:247
+msgid "Author"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:74
+msgid "Comment Count"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:75
+msgid "Random"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:84
+#: widgets/blog-grid-controls-content.php:114
+msgid "Custom Fields"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:115
+msgid "Custom Fields is a Pro feature"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:116
+msgid "Create labeled repeater fields and show them under each post."
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:128
+msgid "Grid Spacing and Columns"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:135
+msgid "Number of Columns"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:149
+msgid "Gutter Space"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:160
+msgid "Grid HTML Setting"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:167
+msgid "Show Title"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:169
+#: widgets/blog-grid-controls-content.php:270
+#: widgets/blog-grid-controls-content.php:282
+#: widgets/blog-grid-controls-content.php:302
+#: widgets/blog-grid-controls-content.php:346
+#: widgets/blog-grid-controls-content.php:362
+#: widgets/blog-grid-controls-content.php:396
+#: widgets/blog-grid-controls-content.php:440
+#: widgets/blog-grid-controls-content.php:456
+msgid "Show"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:170
+#: widgets/blog-grid-controls-content.php:271
+#: widgets/blog-grid-controls-content.php:283
+#: widgets/blog-grid-controls-content.php:303
+#: widgets/blog-grid-controls-content.php:347
+#: widgets/blog-grid-controls-content.php:363
+#: widgets/blog-grid-controls-content.php:397
+#: widgets/blog-grid-controls-content.php:441
+#: widgets/blog-grid-controls-content.php:457
+msgid "Hide"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:179
+msgid "Title HTML Tag"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:183
+msgid "H1"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:184
+msgid "H2"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:185
+msgid "H3"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:186
+msgid "H4"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:187
+msgid "H5"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:188
+msgid "H6"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:189
+msgid "Paragraph"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:190
+msgid "Span"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:199
+msgid "Show Excerpt"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:201
+#: widgets/blog-grid-controls-content.php:233
+#: widgets/blog-grid-controls-content.php:498
+#: widgets/blog-grid-controls-content.php:557
+#: widgets/blog-grid-controls-content.php:569
+#: widgets/blog-grid-controls-content.php:581
+#: widgets/blog-grid-controls-style.php:1702
+#: widgets/blog-grid-controls-style.php:2044
+#: widgets/blog-grid-controls-style.php:3013
+msgid "Yes"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:202
+#: widgets/blog-grid-controls-content.php:234
+#: widgets/blog-grid-controls-content.php:499
+#: widgets/blog-grid-controls-content.php:558
+#: widgets/blog-grid-controls-content.php:570
+#: widgets/blog-grid-controls-content.php:582
+#: widgets/blog-grid-controls-style.php:1703
+#: widgets/blog-grid-controls-style.php:2045
+#: widgets/blog-grid-controls-style.php:3014
+msgid "No"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:211
+msgid "Excerpt Word Limit"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:223
+msgid "Post Meta Setting"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:231
+msgid "Show Meta Data"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:243
+msgid "Meta Options"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:248
+msgid "Category"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:249
+msgid "Tags"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:250
+msgid "Comments"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:261
+msgid "Grid Paginatio and Filter"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:268
+msgid "Show Pagination"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:280
+msgid "Show Filter"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:292
+msgid "Grid Button Setting"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:300
+#: widgets/blog-grid-controls-content.php:394
+msgid "Show Read More Button"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:315
+#: widgets/blog-grid-controls-content.php:409
+msgid "Read More Button Text"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:328
+#: widgets/blog-grid-controls-content.php:422
+msgid "Button Icon"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:344
+#: widgets/blog-grid-controls-content.php:438
+msgid "Show Button Icon"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:360
+#: widgets/blog-grid-controls-content.php:454
+msgid "Show Button Text"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:376
+#: widgets/blog-grid-controls-content.php:470
+msgid "Icon Position"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:379
+#: widgets/blog-grid-controls-content.php:473
+msgid "Before Text"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:380
+#: widgets/blog-grid-controls-content.php:474
+msgid "After Text"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:488
+msgid "Featured Image Setting"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:496
+msgid "Show Image"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:533
+msgid "Fallback Image"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:547
+msgid "Disable Link on Tags"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:555
+msgid "Disable Heading Link"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:567
+msgid "Disable Thumbnail Link"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:579
+msgid "Disable Meta Tag Links"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:592
+msgid "Grid Styles Types and Design"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:599
+msgid "Grid Style"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:603
+msgid "Grid"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:606
+msgid "List"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:609
+msgid "Blog Grid"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:612
+msgid "Blog Grid 2"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:615
+msgid "Simple News Grid"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:618
+msgid "Simple News List View"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:621
+msgid "News Grid 2"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:624
+msgid "News Grid 3"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:627
+msgid "News Grid 4"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:630
+msgid "News Grid 5"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:664
+msgid "Premium Grid Styles"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:665
+msgid "More Grid Styles are Pro features"
+msgstr ""
+
+#: widgets/blog-grid-controls-content.php:666
+msgid "Unlock Alternativ, Full Width Alternativ, Portfolio, Event & Team layouts."
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:21
+msgid "Box Direction"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:38
+msgid "Inner Sections Direction"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:42
+#: widgets/blog-grid-controls-style.php:560
+msgid "Row"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:46
+#: widgets/blog-grid-controls-style.php:568
+msgid "Column"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:50
+#: widgets/blog-grid-controls-style.php:564
+msgid "Row Reverse"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:54
+#: widgets/blog-grid-controls-style.php:572
+msgid "Column Reverse"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:72
+#: widgets/blog-grid-controls-style.php:103
+msgid "Image Animation"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:104
+msgid "Image Animation is a Pro feature"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:105
+msgid "Add Zoom, Pan and Slide effects with adjustable duration."
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:121
+msgid "Image Settings"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:133
+msgid "Image Resolution"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:136
+msgid "Thumbnail"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:137
+msgid "Medium"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:138
+msgid "Large"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:139
+msgid "Full"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:140
+msgid "500x500"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:141
+msgid "Custom Size"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:150
+msgid "Custom Width (px)"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:159
+msgid "Custom Height (px)"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:168
+msgid "Image Width"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:188
+msgid "Image Margin"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:200
+msgid "Image Padding"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:216
+msgid "Image Wrapper Height"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:239
+msgid "Image Fit Style"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:243
+msgid "Fill the area (Crop to fit)"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:244
+msgid "Fit inside (No crop)"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:245
+msgid "Stretch to fill (May distort)"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:246
+msgid "Original Size (No fit)"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:247
+msgid "Shrink if needed"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:258
+msgid "Vertical Align (Flexi Post Grid)"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:262
+#: widgets/blog-grid-controls-style.php:593
+#: widgets/blog-grid-controls-style.php:834
+#: widgets/blog-grid-controls-style.php:1153
+#: widgets/blog-grid-controls-style.php:1787
+#: widgets/blog-grid-controls-style.php:2134
+msgid "Top"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:266
+#: widgets/blog-grid-controls-style.php:358
+#: widgets/blog-grid-controls-style.php:458
+#: widgets/blog-grid-controls-style.php:730
+#: widgets/blog-grid-controls-style.php:756
+#: widgets/blog-grid-controls-style.php:1458
+#: widgets/blog-grid-controls-style.php:1547
+#: widgets/blog-grid-controls-style.php:1621
+#: widgets/blog-grid-controls-style.php:1720
+#: widgets/blog-grid-controls-style.php:2062
+#: widgets/blog-grid-controls-style.php:2450
+#: widgets/blog-grid-controls-style.php:2646
+msgid "Center"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:270
+#: widgets/blog-grid-controls-style.php:601
+#: widgets/blog-grid-controls-style.php:909
+#: widgets/blog-grid-controls-style.php:1228
+#: widgets/blog-grid-controls-style.php:1835
+#: widgets/blog-grid-controls-style.php:2191
+msgid "Bottom"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:285
+msgid "Image Border Radius"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:306
+msgid "Image Spacing"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:340
+msgid "Box Styles"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:348
+#: widgets/blog-grid-controls-style.php:448
+msgid "Horizontal Alignment"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:354
+#: widgets/blog-grid-controls-style.php:454
+#: widgets/blog-grid-controls-style.php:726
+#: widgets/blog-grid-controls-style.php:752
+#: widgets/blog-grid-controls-style.php:859
+#: widgets/blog-grid-controls-style.php:1178
+#: widgets/blog-grid-controls-style.php:1454
+#: widgets/blog-grid-controls-style.php:1543
+#: widgets/blog-grid-controls-style.php:1617
+#: widgets/blog-grid-controls-style.php:1716
+#: widgets/blog-grid-controls-style.php:1803
+#: widgets/blog-grid-controls-style.php:2058
+#: widgets/blog-grid-controls-style.php:2153
+#: widgets/blog-grid-controls-style.php:2446
+#: widgets/blog-grid-controls-style.php:2642
+msgid "Left"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:362
+#: widgets/blog-grid-controls-style.php:462
+#: widgets/blog-grid-controls-style.php:734
+#: widgets/blog-grid-controls-style.php:760
+#: widgets/blog-grid-controls-style.php:884
+#: widgets/blog-grid-controls-style.php:1203
+#: widgets/blog-grid-controls-style.php:1462
+#: widgets/blog-grid-controls-style.php:1551
+#: widgets/blog-grid-controls-style.php:1625
+#: widgets/blog-grid-controls-style.php:1724
+#: widgets/blog-grid-controls-style.php:1819
+#: widgets/blog-grid-controls-style.php:2066
+#: widgets/blog-grid-controls-style.php:2172
+#: widgets/blog-grid-controls-style.php:2454
+#: widgets/blog-grid-controls-style.php:2650
+msgid "Right"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:366
+#: widgets/blog-grid-controls-style.php:466
+msgid "Stretch"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:382
+msgid "Box Background"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:410
+msgid "Box Padding"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:422
+msgid "Box Border Radius"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:437
+msgid "Grid Text Wrapper"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:480
+msgid "Content Wrapper Width"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:493
+msgid "Grid Text Wrapper Background"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:515
+#: widgets/blog-grid-controls-style.php:2006
+#: widgets/blog-grid-controls-style.php:2405
+#: widgets/blog-grid-controls-style.php:2615
+#: widgets/blog-grid-controls-style.php:2826
+msgid "Border Radius"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:528
+#: widgets/blog-grid-controls-style.php:1951
+#: widgets/blog-grid-controls-style.php:2313
+#: widgets/blog-grid-controls-style.php:2479
+#: widgets/blog-grid-controls-style.php:2675
+msgid "Padding"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:542
+#: widgets/blog-grid-controls-style.php:1677
+#: widgets/blog-grid-controls-style.php:1851
+#: widgets/blog-grid-controls-style.php:2211
+#: widgets/blog-grid-controls-style.php:2491
+#: widgets/blog-grid-controls-style.php:2687
+msgid "Margin"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:554
+msgid "Flex Direction"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:587
+msgid "Vertical Alignment"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:597
+msgid "Middle"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:616
+msgid "Position"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:619
+msgid "Default"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:620
+#: widgets/blog-grid-controls-style.php:820
+#: widgets/blog-grid-controls-style.php:1773
+#: widgets/blog-grid-controls-style.php:2120
+msgid "Relative"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:621
+#: widgets/blog-grid-controls-style.php:821
+#: widgets/blog-grid-controls-style.php:1774
+#: widgets/blog-grid-controls-style.php:2121
+msgid "Absolute"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:656
+msgid "Box Shadow"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:668
+msgid "Button Styles"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:676
+msgid "Icon Size"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:694
+msgid "Icon Spacing"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:715
+msgid "Normal"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:722
+msgid "Button Inner Text Alignment"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:748
+msgid "Button Text Alignment"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:764
+msgid "Space Between"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:779
+#: widgets/blog-grid-controls-style.php:1129
+msgid "Button Width"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:801
+msgid "Button Height"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:816
+msgid "Button Position Type"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:819
+#: widgets/blog-grid-controls-style.php:1772
+#: widgets/blog-grid-controls-style.php:2119
+msgid "None"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:934
+#: widgets/blog-grid-controls-style.php:1253
+msgid "Button Margin"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:948
+#: widgets/blog-grid-controls-style.php:1267
+#: widgets/blog-grid-controls-style.php:1864
+#: widgets/blog-grid-controls-style.php:2224
+msgid "Top Margin Auto"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:961
+#: widgets/blog-grid-controls-style.php:1280
+#: widgets/blog-grid-controls-style.php:1877
+#: widgets/blog-grid-controls-style.php:2237
+msgid "Right Margin Auto"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:974
+#: widgets/blog-grid-controls-style.php:1293
+#: widgets/blog-grid-controls-style.php:1890
+#: widgets/blog-grid-controls-style.php:2250
+msgid "Bottom Margin Auto"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:987
+#: widgets/blog-grid-controls-style.php:1306
+#: widgets/blog-grid-controls-style.php:1903
+#: widgets/blog-grid-controls-style.php:2263
+msgid "Left Margin Auto"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:1002
+#: widgets/blog-grid-controls-style.php:1321
+msgid "Button Z-Index"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:1014
+msgid "Button Background"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:1026
+msgid "Icon Color"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:1038
+#: widgets/blog-grid-controls-style.php:1333
+msgid "Button Padding"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:1050
+msgid "Button Text Color"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:1094
+#: widgets/blog-grid-controls-style.php:1418
+msgid "Button Border Radius"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:1106
+msgid "Button Spacing"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:1121
+msgid "Hover"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:1346
+#: widgets/blog-grid-controls-style.php:2337
+msgid "Hover Text Color"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:1357
+msgid "Hover Icon Color"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:1369
+#: widgets/blog-grid-controls-style.php:2348
+msgid "Hover Background Color"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:1381
+#: widgets/blog-grid-controls-style.php:2360
+msgid "Hover Animation"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:1441
+msgid "Title Style"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:1450
+msgid "Title Alignment"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:1474
+msgid "Title Color"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:1486
+msgid "Title Hover Color"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:1513
+msgid "Title Spacing"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:1530
+msgid "Description Style"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:1539
+msgid "Description Alignment"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:1563
+msgid "Description Color"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:1590
+msgid "Description Spacing"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:1604
+msgid "Common Post Meta Style"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:1613
+#: widgets/blog-grid-controls-style.php:1712
+#: widgets/blog-grid-controls-style.php:2054
+msgid "Text Alignment"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:1641
+#: widgets/blog-grid-controls-style.php:2470
+#: widgets/blog-grid-controls-style.php:2666
+msgid "Typography"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:1650
+#: widgets/blog-grid-controls-style.php:1963
+#: widgets/blog-grid-controls-style.php:2325
+msgid "Text Color"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:1664
+msgid "Hover Color"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:1692
+msgid "Post Date Styles"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:1700
+msgid "Show Date Separator"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:1738
+#: widgets/blog-grid-controls-style.php:2082
+msgid "Width"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:1754
+#: widgets/blog-grid-controls-style.php:2099
+msgid "Height"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:1769
+#: widgets/blog-grid-controls-style.php:2116
+msgid "Position Type"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:1916
+#: widgets/blog-grid-controls-style.php:2277
+#: widgets/blog-grid-controls-style.php:3047
+#: widgets/blog-grid-controls-style.php:3106
+msgid "Z-Index"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:1939
+msgid "Text Wrapper Background Color"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:2018
+#: widgets/blog-grid-controls-style.php:2417
+msgid "Spacing"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:2034
+msgid "Post Category Style"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:2042
+msgid "Show Categroy Section Separator"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:2289
+msgid "Categories Margin "
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:2301
+#: widgets/blog-grid-controls-style.php:2605
+msgid "Background"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:2433
+msgid "Category Filter Styles"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:2442
+#: widgets/blog-grid-controls-style.php:2638
+msgid "Alignment"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:2504
+#: widgets/blog-grid-controls-style.php:2719
+msgid "Text Color (Normal)"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:2516
+#: widgets/blog-grid-controls-style.php:2731
+msgid "Background Color (Normal)"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:2528
+#: widgets/blog-grid-controls-style.php:2743
+msgid "Text Color (Hover)"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:2539
+#: widgets/blog-grid-controls-style.php:2755
+msgid "Background Color (Hover)"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:2551
+#: widgets/blog-grid-controls-style.php:2767
+msgid "Text Color (Active)"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:2563
+#: widgets/blog-grid-controls-style.php:2779
+msgid "Background Color (Active)"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:2577
+#: widgets/blog-grid-controls-style.php:2793
+msgid "Border"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:2585
+#: widgets/blog-grid-controls-style.php:2801
+msgid "Border Color (Hover)"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:2594
+#: widgets/blog-grid-controls-style.php:2813
+msgid "Border Color (Active)"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:2629
+msgid "Pagination Styles"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:2699
+msgid "Number Width"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:3002
+msgid "Overlay Settings"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:3011
+msgid "Enable Overlay"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:3027
+msgid "Before"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:3060
+#: widgets/blog-grid-controls-style.php:3119
+msgid "Offsets"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:3086
+msgid "After"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:3151
+msgid "Reset All Style"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:3183
+#: widgets/blog-grid-controls-style.php:3191
+msgid "Custom CSS"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:3196
+msgid "Write CSS targeting elements under .blog-grid-filter"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:3206
+msgid "Element Order"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:3215
+msgid "Thumbnail Order"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:3235
+msgid "Meta Order"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:3248
+msgid "Title Order"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:3261
+msgid "Excerpt Order"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:3274
+msgid "Read More Button Order"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:3288
+msgid "Loader Style"
+msgstr ""
+
+#: widgets/blog-grid-controls-style.php:3296
+msgid "Loader Color"
+msgstr ""
+
+#: widgets/blog-grid-widget.php:35
+msgid "Flexi Post Grid - Post Grid with Filter"
+msgstr ""
+
+#: widgets/blog-grid-widget.php:230
+msgid "All"
+msgstr ""
+
+#: widgets/partials/editor-static-output.php:91
+msgid "By"
+msgstr ""
+
+#: widgets/partials/editor-static-output.php:117
+msgid "Prev"
+msgstr ""
+
+#: widgets/partials/editor-static-output.php:118
+msgid "Next"
+msgstr ""

@@ -1,0 +1,478 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) { exit; } // Exit if accessed directly
+
+// Load posts (already prefixed)
+add_action( 'wp_ajax_flexipostgridbuilder_load_posts', 'flexipostgridbuilder_load_posts' );
+add_action( 'wp_ajax_nopriv_flexipostgridbuilder_load_posts', 'flexipostgridbuilder_load_posts' ); // For non-logged-in users
+
+function flexipostgridbuilder_load_posts() {
+    // Nonce – put first so the sniff sees it
+    check_ajax_referer( 'flexipostgridbuilder_grid_nonce', 'security' );
+
+    // Work from a local copy (never touch $_POST again)
+    $req = ! empty( $_POST ) ? wp_unslash( $_POST ) : array();
+
+    // Small helper for yes/true/1 flags
+    $yn = static function( $key ) use ( $req ) {
+        return isset( $req[ $key ] ) && in_array( $req[ $key ], array( 'yes', 'true', '1' ), true );
+    };
+
+    // -------- Inputs (sanitized & validated) --------
+    $unique_id = isset( $req['unique_id'] ) ? sanitize_text_field( $req['unique_id'] ) : '';
+
+    /** Category: allow 'all' or a slug */
+    $raw_category = isset( $req['category'] ) ? sanitize_text_field( $req['category'] ) : 'all';
+    $category     = ( 'all' === $raw_category ) ? 'all' : sanitize_title( $raw_category );
+
+    /** Post type: must exist */
+    $post_type = isset( $req['post_type'] ) ? sanitize_key( $req['post_type'] ) : 'post';
+    if ( ! post_type_exists( $post_type ) ) {
+        $post_type = 'post';
+    }
+
+    /** Pagination & page size: clamp for safety */
+    $paged          = isset( $req['paged'] ) ? max( 1, absint( $req['paged'] ) ) : 1;
+    $posts_per_page = isset( $req['posts_per_page'] ) ? absint( $req['posts_per_page'] ) : 6;
+    $posts_per_page = min( max( $posts_per_page, 1 ), 50 ); // 1..50
+
+    /** Grid style */
+    $grid_style = isset( $req['grid_style'] ) ? sanitize_text_field( $req['grid_style'] ) : 'grid-layout';
+
+    /** Meta controls */
+    $show_meta = $yn( 'show_meta' );
+
+    /** Meta options: allowlist ONLY */
+    $meta_options = array();
+    if ( isset( $req['meta_options'] ) ) {
+        $decoded = is_string( $req['meta_options'] ) ? json_decode( $req['meta_options'], true ) : (array) $req['meta_options'];
+        $decoded = is_array( $decoded ) ? array_map( 'sanitize_key', $decoded ) : array();
+        $allowed_meta = array( 'date', 'author', 'category', 'tags', 'comments' );
+        $meta_options = array_values( array_intersect( $decoded, $allowed_meta ) );
+    }
+
+    // -------- Images (inputs & helpers) --------
+    $image_resolution = isset( $req['image_resolution'] ) ? sanitize_text_field( $req['image_resolution'] ) : 'medium';
+
+    $__fpg_allowed_sizes = array( 'thumbnail', 'medium', 'large', 'full', 'custom', 'custom size', 'custom_size', 'custom-size', 'custom_500', '500x500' );
+    if ( ! in_array( strtolower( $image_resolution ), $__fpg_allowed_sizes, true ) ) {
+        $image_resolution = 'medium';
+    }
+
+    $custom_width     = isset( $req['custom_image_width'] )  ? absint( $req['custom_image_width'] )  : 0;
+    $custom_height    = isset( $req['custom_image_height'] ) ? absint( $req['custom_image_height'] ) : 0;
+
+    $ir_raw = (string) $image_resolution;
+    $ir     = strtolower( trim( $ir_raw ) );
+
+    $is_custom     = in_array( $ir, array( 'custom', 'custom size', 'custom_size', 'custom-size' ), true );
+    $is_custom_500 = ( 'custom_500' === $ir || '500x500' === $ir );
+
+    $show_pagination = $yn( 'show_pagination' );
+    $show_filter     = $yn( 'show_filter' );
+
+    $show_image = true;
+    if ( isset( $req['show_image'] ) ) {
+        $show_image = $yn( 'show_image' );
+    } elseif ( isset( $req['show_image_hidden'] ) ) {
+        $show_image = $yn( 'show_image_hidden' );
+    }
+
+    $hover_animation = isset( $req['hover_animation'] ) ? sanitize_text_field( $req['hover_animation'] ) : '';
+
+    /** Sorting: whitelist */
+    $allowed_sort  = array( 'date', 'title', 'modified', 'comment_count', 'menu_order', 'rand' );
+    $allowed_order = array( 'ASC', 'DESC' );
+
+    $sort_by = isset( $req['sort_by'] ) ? strtolower( sanitize_key( $req['sort_by'] ) ) : 'date';
+    $sort_by = in_array( $sort_by, $allowed_sort, true ) ? $sort_by : 'date';
+
+    $post_order = isset( $req['post_order'] ) ? strtoupper( sanitize_text_field( $req['post_order'] ) ) : 'DESC';
+    $post_order = in_array( $post_order, $allowed_order, true ) ? $post_order : 'DESC';
+
+    // -------- Read more (two UI variants) --------
+    if ( in_array( $grid_style, array( 'news-grid-layout-2', 'news-grid-layout' ), true ) ) {
+        $show_read_more      = $yn( 'show_read_more_button2' );
+        $read_more_text      = isset( $req['read_more_button_text'] )  ? sanitize_text_field( $req['read_more_button_text'] )  : esc_html__( 'Read More', 'flexi-post-grid' );
+        $show_read_more_icon = $yn( 'show_read_more_icon2' );
+        $read_more_icon      = isset( $req['read_more_button_icon2'] ) ? $req['read_more_button_icon2'] : '';
+        $show_read_more_text = $yn( 'show_read_more_text2' );
+        $icon_position       = isset( $req['read_more_icon_position2'] ) ? sanitize_text_field( $req['read_more_icon_position2'] ) : 'before';
+    } else {
+        $show_read_more      = $yn( 'show_read_more_button' );
+        $read_more_text      = isset( $req['read_more_button_text2'] ) ? sanitize_text_field( $req['read_more_button_text2'] ) : esc_html__( 'Read More', 'flexi-post-grid' );
+        $show_read_more_icon = $yn( 'show_read_more_icon' );
+        $read_more_icon      = isset( $req['read_more_button_icon'] )  ? $req['read_more_button_icon']  : '';
+        $show_read_more_text = $yn( 'show_read_more_text' );
+        $icon_position       = isset( $req['read_more_icon_position'] ) ? sanitize_text_field( $req['read_more_icon_position'] ) : 'before';
+    }
+
+    // Normalize both icon inputs (optional but helpful if your UI uses both)
+    $icon1_raw = isset( $req['read_more_icon'] )  ? $req['read_more_icon']  : '';
+    $icon2_raw = isset( $req['read_more_icon2'] ) ? $req['read_more_icon2'] : '';
+
+    $sanitize_icon_payload = static function( $raw ) {
+        if ( is_array( $raw ) ) {
+            return array(
+                'value'   => isset( $raw['value'] )   ? sanitize_text_field( $raw['value'] )   : '',
+                'library' => isset( $raw['library'] ) ? sanitize_text_field( $raw['library'] ) : '',
+            );
+        }
+        return sanitize_text_field( (string) $raw );
+    };
+
+    $icon_payload_active = $sanitize_icon_payload( $read_more_icon ); // active icon (from branch)
+    $icon_payload_1      = $sanitize_icon_payload( $icon1_raw );
+    $icon_payload_2      = $sanitize_icon_payload( $icon2_raw );
+
+    // Icon HTML (escape on output)
+    $icon_html = '';
+    if ( $show_read_more_icon && ! empty( $read_more_icon ) ) {
+        if ( is_array( $read_more_icon ) && ! empty( $read_more_icon['value'] ) ) {
+            $icon_arr = array(
+                'value'   => sanitize_text_field( $read_more_icon['value'] ),
+                'library' => sanitize_text_field( $read_more_icon['library'] ?? '' ),
+            );
+            $icon_html = \Elementor\Icons_Manager::render_icon( $icon_arr, array( 'aria-hidden' => 'true' ) );
+        } elseif ( is_string( $read_more_icon ) ) {
+            $icon_html = '<i class="' . esc_attr( sanitize_text_field( $read_more_icon ) ) . '"></i>';
+        }
+    }
+    $icon_html_safe = wp_kses_post( $icon_html );
+
+    // (Global) read more template (link injected per post)
+    $read_more_html = '';
+    if ( $show_read_more ) {
+        $text_html = $show_read_more_text ? esc_html( $read_more_text ) : '';
+        if ( 'before' === $icon_position ) {
+            $read_more_html = '<a href="%s" class="read-more ' . esc_attr( $hover_animation ) . '" data-hover-animation="' . esc_attr( $hover_animation ) . '">' . $icon_html_safe . ' ' . $text_html . '</a>';
+        } else {
+            $read_more_html = '<a href="%s" class="read-more ' . esc_attr( $hover_animation ) . '" data-hover-animation="' . esc_attr( $hover_animation ) . '">' . $text_html . ' ' . $icon_html_safe . '</a>';
+        }
+    }
+
+    // Gutter
+    $special_styles = array( 'news-grid-layout-2' );
+    $default_gutter = 20;
+    $user_gutter    = isset( $req['gutter'] ) ? absint( $req['gutter'] ) : $default_gutter;
+    $gutter_raw     = ( in_array( $grid_style, $special_styles, true ) && $user_gutter === $default_gutter ) ? 0 : $user_gutter;
+    $gutter         = max( 0, $gutter_raw );
+
+    // Title & excerpt controls
+    $show_title     = $yn( 'show_title' );
+    $title_tag      = isset( $req['title_tag'] ) ? sanitize_key( $req['title_tag'] ) : 'h3';
+    $allowed_title_tags = array( 'h1','h2','h3','h4','h5','h6','p','span','div' );
+    if ( ! in_array( $title_tag, $allowed_title_tags, true ) ) { $title_tag = 'h3'; }
+
+    $show_excerpt   = $yn( 'show_excerpt' );
+    $excerpt_length = isset( $req['excerpt_length'] ) ? max( 0, absint( $req['excerpt_length'] ) ) : 20;
+
+    // Include / exclude categories can be array or JSON string
+    $include_categories = isset( $req['include_categories'] ) ? flexipostgridbuilder_to_int_array( $req['include_categories'] ) : array();
+    $exclude_categories = isset( $req['exclude_categories'] ) ? flexipostgridbuilder_to_int_array( $req['exclude_categories'] ) : array();
+    $category_ids       = isset( $req['categories'] )         ? flexipostgridbuilder_to_int_array( $req['categories'] )         : array();
+
+    // ----- Taxonomy detection (use the *real* CPT taxonomy) -----
+    $taxonomy = 'category';
+    if ( 'post' !== $post_type ) {
+        $taxes    = get_object_taxonomies( $post_type, 'names' );
+        $taxonomy = ( ! empty( $taxes ) ) ? reset( $taxes ) : '';
+    }
+
+    // -------- Query args --------
+    $args = array(
+        'post_type'           => $post_type,
+        'post_status'         => 'publish',
+        'ignore_sticky_posts' => true,
+        'posts_per_page'      => $posts_per_page,
+        'paged'               => $paged,
+        'order'               => $post_order,
+        'orderby'             => $sort_by,
+    );
+
+    // Build tax_query once
+    $tax_query = array();
+    if ( $taxonomy ) {
+        if ( ! empty( $include_categories ) ) {
+            $tax_query[] = array( 'taxonomy' => $taxonomy, 'field' => 'term_id', 'terms' => $include_categories, 'operator' => 'IN' );
+        }
+        if ( ! empty( $exclude_categories ) ) {
+            $tax_query[] = array( 'taxonomy' => $taxonomy, 'field' => 'term_id', 'terms' => $exclude_categories, 'operator' => 'NOT IN' );
+        }
+        if ( 'all' !== $category ) {
+            $tax_query[] = array( 'taxonomy' => $taxonomy, 'field' => 'slug', 'terms' => $category );
+        }
+        if ( ! empty( $category_ids ) ) {
+            $tax_query[] = array( 'taxonomy' => $taxonomy, 'field' => 'term_id', 'terms' => $category_ids );
+        }
+    }
+    if ( ! empty( $tax_query ) ) {
+        $args['tax_query'] = ( count( $tax_query ) > 1 ) ? array_merge( array( 'relation' => 'AND' ), $tax_query ) : $tax_query;
+    }
+
+    $query = new WP_Query( $args );
+
+    // -------- Response scaffold --------
+    $response = array(
+        'unique_id'        => $unique_id,
+        'posts'            => array(),
+        'total_pages'      => intval( $query->max_num_pages ),
+        'current_page'     => $paged,
+        'grid_style'       => $grid_style,
+        'read_more'        => '', // set per post
+        'pagination'       => $show_pagination,
+        'filter'           => $show_filter,
+
+        // icon flags & payloads — keep both if your UI uses them
+        'show_read_more_icon'  => $show_read_more_icon ? 'yes' : 'no',
+        'read_more_icon'       => $icon_payload_active, // active one (from branch)
+        'read_more_icon1'      => $icon_payload_1,      // optional: raw #1
+        'read_more_icon2'      => $icon_payload_2,      // optional: raw #2
+    );
+
+    // -------- Images: defaults --------
+    $default_image_full_path = defined( 'FLEXIPOSTGRIDBUILDER_PLACEHOLDER_PATH' ) ? FLEXIPOSTGRIDBUILDER_PLACEHOLDER_PATH : '';
+    $default_image_url       = defined( 'FLEXIPOSTGRIDBUILDER_PLACEHOLDER_URL' )  ? FLEXIPOSTGRIDBUILDER_PLACEHOLDER_URL  : '';
+
+    $fallback_image = isset( $req['fallback_image'] ) ? esc_url_raw( $req['fallback_image'] ) : '';
+
+    // -------- Loop --------
+    if ( $query->have_posts() ) {
+        while ( $query->have_posts() ) {
+            $query->the_post();
+            $post_id = get_the_ID();
+
+            // Build thumbnail URL (normal sizes + Custom Size + 500x500)
+            $image_url = '';
+            if ( $show_image ) {
+                $image_id = get_post_thumbnail_id( $post_id );
+
+                // re-normalize (in case changed earlier)
+                $ir_raw = (string) $image_resolution;
+                $ir     = strtolower( trim( $ir_raw ) );
+                $is_custom     = in_array( $ir, array( 'custom', 'custom size', 'custom_size', 'custom-size' ), true );
+                $is_custom_500 = ( 'custom_500' === $ir || '500x500' === $ir );
+
+                if ( $image_id ) {
+                    if ( $is_custom_500 || ( $is_custom && ( $custom_width || $custom_height ) ) ) {
+                        $w = $is_custom_500 ? 500 : max( 1, (int) $custom_width );
+                        $h = $is_custom_500 ? 500 : max( 1, (int) $custom_height );
+                        if ( $w && ! $h ) { $h = $w; }
+                        if ( $h && ! $w ) { $w = $h; }
+
+                        $full = wp_get_attachment_image_src( $image_id, 'full' );
+                        if ( ! empty( $full[0] ) ) {
+                            $uploads  = wp_upload_dir();
+                            $src_path = str_replace( $uploads['baseurl'], $uploads['basedir'], $full[0] );
+                            if ( ! empty( $uploads['path'] ) && ! file_exists( $uploads['path'] ) ) {
+                                wp_mkdir_p( $uploads['path'] );
+                            }
+                            $dest_name = 'wppostgrid-' . (int) $post_id . '-' . $w . 'x' . $h . '.jpg';
+                            $dest_path = trailingslashit( $uploads['path'] ) . $dest_name;
+                            $dest_url  = trailingslashit( $uploads['url'] )  . $dest_name;
+
+                            if ( file_exists( $dest_path ) ) {
+                                $image_url = esc_url( add_query_arg( 'v', filemtime( $dest_path ), $dest_url ) );
+                            } else {
+                                $editor = wp_get_image_editor( $src_path );
+                                if ( ! is_wp_error( $editor ) ) {
+                                    if ( method_exists( $editor, 'set_quality' ) ) {
+                                        $editor->set_quality( 90 );
+                                    }
+                                    $editor->resize( $w, $h, true );
+                                    $saved = $editor->save( $dest_path );
+                                    if ( ! is_wp_error( $saved ) && ! empty( $saved['path'] ) ) {
+                                        $image_url = esc_url( add_query_arg(
+                                            'v',
+                                            filemtime( $saved['path'] ),
+                                            str_replace( $uploads['basedir'], $uploads['baseurl'], $saved['path'] )
+                                        ) );
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        // Normal registered sizes (thumbnail/medium/large/full)
+                        $image_url = get_the_post_thumbnail_url( $post_id, $image_resolution );
+                    }
+                }
+
+                // Fallback URL (user-provided) — don’t try to resize remote URLs
+                if ( ! $image_url && $fallback_image ) {
+                    $image_url = esc_url( $fallback_image );
+                }
+
+                // Last resort: plugin placeholder (also saved as a real file for custom)
+                if ( ! $image_url ) {
+                    if ( file_exists( $default_image_full_path ) ) {
+                        $uploads = wp_upload_dir();
+                        if ( ! empty( $uploads['path'] ) && ! file_exists( $uploads['path'] ) ) {
+                            wp_mkdir_p( $uploads['path'] );
+                        }
+
+                        $editor = wp_get_image_editor( $default_image_full_path );
+                        if ( ! is_wp_error( $editor ) ) {
+                            $wph = 0; $hph = 0;
+                            switch ( $ir ) {
+                                case 'thumbnail': $wph = 150;  $hph = 150;  break;
+                                case 'medium':    $wph = 300;  $hph = 300;  break;
+                                case 'large':     $wph = 1024; $hph = 1024; break;
+                                case 'custom_500':
+                                case '500x500':   $wph = 500;  $hph = 500;  break;
+                                case 'custom':
+                                case 'custom size':
+                                case 'custom_size':
+                                case 'custom-size':
+                                    $wph = max( 1, (int) $custom_width );
+                                    $hph = max( 1, (int) $custom_height );
+                                    if ( $wph && ! $hph ) { $hph = $wph; }
+                                    if ( $hph && ! $wph ) { $wph = $hph; }
+                                    break;
+                                case 'full':
+                                default:
+                                    // no resize
+                                    break;
+                            }
+
+                            if ( $wph && $hph ) {
+                                if ( method_exists( $editor, 'set_quality' ) ) {
+                                    $editor->set_quality( 90 );
+                                }
+                                $editor->resize( $wph, $hph, true );
+                                $saved = $editor->save( trailingslashit( $uploads['path'] ) . 'wppostgrid-ph-' . $wph . 'x' . $hph . '.jpg' );
+                                if ( ! is_wp_error( $saved ) && ! empty( $saved['path'] ) ) {
+                                    $image_url = esc_url( add_query_arg(
+                                        'v',
+                                        filemtime( $saved['path'] ),
+                                        str_replace( $uploads['basedir'], $uploads['baseurl'], $saved['path'] )
+                                    ) );
+                                }
+                            }
+
+                            if ( ! $image_url ) { $image_url = $default_image_url; }
+                        } else {
+                            $image_url = $default_image_url;
+                        }
+                    } else {
+                        $image_url = $default_image_url;
+                    }
+                }
+            }
+
+            // Meta
+            $meta_data = array();
+            if ( $show_meta && ! empty( $meta_options ) ) {
+                if ( in_array( 'date', $meta_options, true ) )    { $meta_data['date']    = get_the_date(); }
+                if ( in_array( 'author', $meta_options, true ) )  { $meta_data['author']  = get_the_author(); }
+                if ( in_array( 'category', $meta_options, true ) && $taxonomy ) {
+                    $categories = get_the_terms( $post_id, ( 'post' === $post_type ) ? 'category' : $taxonomy );
+                    if ( $categories && ! is_wp_error( $categories ) ) {
+                        $links = array_map( static function( $cat ) {
+                            return '<a href="' . esc_url( get_term_link( $cat ) ) . '">' . esc_html( $cat->name ) . '</a>';
+                        }, $categories );
+                        $meta_data['category'] = implode( ', ', $links );
+                    } else {
+                        $meta_data['category'] = esc_html__( 'Uncategorized', 'flexi-post-grid' );
+                    }
+                }
+                if ( in_array( 'tags', $meta_options, true ) ) { $meta_data['tags'] = wp_kses_post( get_the_tag_list( '', ', ' ) ); }
+                if ( in_array( 'comments', $meta_options, true ) ) {
+                    $count = get_comments_number( $post_id );
+                    /* translators: %s: number of comments. */
+                    $comments_text = _n( '%s Comment', '%s Comments', $count, 'flexi-post-grid' );
+                    $meta_data['comments'] = esc_html( sprintf( $comments_text, number_format_i18n( $count ) ) );
+                }
+            }
+
+            // Title HTML
+            $title_html = '';
+            if ( $show_title ) {
+                $title_html = "<{$title_tag} class='post-title'><a href='" . esc_url( get_permalink() ) . "'>" . esc_html( get_the_title() ) . "</a></{$title_tag}>";
+            }
+
+            // per-post read-more (inject link)
+            $post_read_more = $read_more_html ? sprintf( $read_more_html, esc_url( get_permalink() ) ) : '';
+
+            // Collect
+            $response['posts'][] = array(
+                'title'          => get_the_title(),
+                'title_html'     => $title_html,
+                'excerpt'        => $show_excerpt ? wp_trim_words( get_the_excerpt(), $excerpt_length ) : '',
+                'link'           => get_permalink(),
+                'gutter'         => $gutter,
+                'show_read_more' => $show_read_more,
+                'read_more_text' => $read_more_text,
+                'read_more_html' => $post_read_more,
+                'thumbnail'      => $image_url,
+                'meta'           => $meta_data,
+            );
+        }
+        wp_reset_postdata();
+    } else {
+        $response['error'] = esc_html__( 'No posts found.', 'flexi-post-grid' );
+    }
+
+    // Editor flag for Elementor
+    if ( defined( 'ELEMENTOR_EDITOR' ) && ELEMENTOR_EDITOR ) {
+        $response['editor_mode'] = true;
+    }
+
+    wp_send_json( $response ); // keep original contract (no extra wrapper)
+    wp_die();
+}
+
+/**
+ * Accept array, JSON string, or comma string and return int array.
+ */
+function flexipostgridbuilder_to_int_array( $v ) {
+    if ( is_string( $v ) ) {
+        $d = json_decode( $v, true );
+        $v = is_array( $d ) ? $d : explode( ',', $v );
+    }
+    return array_values( array_filter( array_map( 'intval', (array) $v ) ) );
+}
+
+/* ------------------------------------------------------------------------- */
+/* Fetch categories (prefix + sanitization)                                  */
+/* ------------------------------------------------------------------------- */
+
+// New, prefixed actions (preferred)
+add_action( 'wp_ajax_flexipostgridbuilder_fetch_categories', 'flexipostgridbuilder_fetch_categories' );
+add_action( 'wp_ajax_nopriv_flexipostgridbuilder_fetch_categories', 'flexipostgridbuilder_fetch_categories' );
+
+function flexipostgridbuilder_fetch_categories() {
+    // Nonce
+    check_ajax_referer( 'flexipostgridbuilder_grid_nonce', 'security' );
+
+    $req = ! empty( $_POST ) ? wp_unslash( $_POST ) : array();
+
+    if ( empty( $req['post_type'] ) ) {
+        wp_send_json_error( array( 'message' => esc_html__( 'No post type specified', 'flexi-post-grid' ) ) );
+        wp_die();
+    }
+
+    $post_type = sanitize_key( $req['post_type'] );
+    if ( ! post_type_exists( $post_type ) ) {
+        wp_send_json_error( array( 'message' => esc_html__( 'Invalid post type', 'flexi-post-grid' ) ) );
+        wp_die();
+    }
+
+    // Determine taxonomy
+    $taxonomies = get_object_taxonomies( $post_type, 'names' );
+    $taxonomy   = ( ! empty( $taxonomies ) ) ? reset( $taxonomies ) : 'category';
+
+    // Retrieve terms
+    $terms = get_terms( array(
+        'taxonomy'   => $taxonomy,
+        'hide_empty' => false,
+    ) );
+
+    $options = array();
+    if ( ! empty( $terms ) && ! is_wp_error( $terms ) ) {
+        foreach ( $terms as $term ) {
+            $options[ (int) $term->term_id ] = sanitize_text_field( $term->name ); // escape again when outputting HTML
+        }
+    }
+
+    wp_send_json_success( $options );
+    wp_die();
+}
