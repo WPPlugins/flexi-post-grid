@@ -41,6 +41,15 @@ if ( isset( $settings['show_read_more_icon'] ) && $settings['show_read_more_icon
     }
 }
 
+// Decide effective mode based on Show Pagination
+$__show_pagination = isset( $settings['show_pagination'] ) && $settings['show_pagination'] === 'yes';
+$__pagination_mode = $__show_pagination
+    ? ( isset( $settings['pagination_mode'] ) ? $settings['pagination_mode'] : 'pagination' )
+    : 'none'; // disable all pagination UIs when switch is off
+$__load_label = ! empty( $settings['load_more_text'] )
+    ? $settings['load_more_text']
+    : esc_html__( 'Load More', 'flexi-post-grid' );
+
 // Container with data attributes
 echo '<div id="' . esc_attr( $unique_id ) . '" class="blog-posts-container ' . esc_attr( $grid_style ) . '" 
         data-unique-id="' . esc_attr( $unique_id ) . '"
@@ -55,7 +64,9 @@ echo '<div id="' . esc_attr( $unique_id ) . '" class="blog-posts-container ' . e
         data-custom-image-width="' . esc_attr( isset( $settings['custom_image_width'] ) ? $settings['custom_image_width'] : '' ) . '" 
         data-custom-image-height="' . esc_attr( isset( $settings['custom_image_height'] ) ? $settings['custom_image_height'] : '' ) . '"
         data-show-excerpt="' . esc_attr( $show_excerpt ) . '" 
-        data-excerpt-length="' . esc_attr( $excerpt_length ) . '" 
+        data-excerpt-length="' . esc_attr( $excerpt_length ) . '"
+        data-pagination-mode="' . esc_attr( $__pagination_mode ) . '"
+        data-load-more-text="' . esc_attr( $__load_label ) . '" 
         data-show-meta="' . esc_attr( isset( $settings['show_meta'] ) ? $settings['show_meta'] : '' ) . '"
         data-show-pagination="' . esc_attr( isset( $settings['show_pagination'] ) ? $settings['show_pagination'] : '' ) . '" 
         data-show-filter="' . esc_attr( isset( $settings['show_filter'] ) ? $settings['show_filter'] : '' ) . '"
@@ -151,3 +162,17 @@ echo '<div id="pagination-' . esc_attr( $unique_id ) . '" class="pagination1">
         </ul>
     </div>';
 ?>
+
+<?php if ( $__show_pagination && 'load_more' === $__pagination_mode ) : ?>
+    <div class="fpg-load-more-wrap">
+        <button type="button" class="fpg-load-more"><?php echo esc_html( $__load_label ); ?></button>
+    </div>
+
+<?php elseif ( $__show_pagination && 'infinite' === $__pagination_mode ) : ?>
+    <div class="fpg-infinite-sentinel" aria-hidden="true"></div>
+
+<?php endif; ?>
+
+<?php if ( $__show_pagination && 'pagination' === $__pagination_mode ) : ?>
+    <div id="pagination-<?php echo esc_attr( $unique_id ); ?>" class="pagination1"></div>
+<?php endif; ?>

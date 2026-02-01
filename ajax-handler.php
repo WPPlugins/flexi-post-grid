@@ -303,57 +303,129 @@ function flexipostgridbuilder_load_posts() {
 
                 // Last resort: plugin placeholder (also saved as a real file for custom)
                 if ( ! $image_url ) {
-                    if ( file_exists( $default_image_full_path ) ) {
+
+                    // If user set a custom fallback image in the widget, prefer that directly
+                    if ( ! empty( $fallback_image ) ) {
+                        $image_url = esc_url_raw( $fallback_image );
+
+                    } elseif ( $default_image_full_path && file_exists( $default_image_full_path ) ) {
+
                         $uploads = wp_upload_dir();
                         if ( ! empty( $uploads['path'] ) && ! file_exists( $uploads['path'] ) ) {
                             wp_mkdir_p( $uploads['path'] );
                         }
 
-                        $editor = wp_get_image_editor( $default_image_full_path );
-                        if ( ! is_wp_error( $editor ) ) {
-                            $wph = 0; $hph = 0;
-                            switch ( $ir ) {
-                                case 'thumbnail': $wph = 150;  $hph = 150;  break;
-                                case 'medium':    $wph = 300;  $hph = 300;  break;
-                                case 'large':     $wph = 1024; $hph = 1024; break;
-                                case 'custom_500':
-                                case '500x500':   $wph = 500;  $hph = 500;  break;
-                                case 'custom':
-                                case 'custom size':
-                                case 'custom_size':
-                                case 'custom-size':
-                                    $wph = max( 1, (int) $custom_width );
-                                    $hph = max( 1, (int) $custom_height );
-                                    if ( $wph && ! $hph ) { $hph = $wph; }
-                                    if ( $hph && ! $wph ) { $wph = $hph; }
-                                    break;
-                                case 'full':
-                                default:
-                                    // no resize
-                                    break;
-                            }
+                        // ----- Decide target size for placeholder (you wanted this block) -----
+                        $wph = 0;
+                        $hph = 0;
 
-                            if ( $wph && $hph ) {
-                                if ( method_exists( $editor, 'set_quality' ) ) {
-                                    $editor->set_quality( 90 );
-                                }
-                                $editor->resize( $wph, $hph, true );
-                                $saved = $editor->save( trailingslashit( $uploads['path'] ) . 'wppostgrid-ph-' . $wph . 'x' . $hph . '.jpg' );
-                                if ( ! is_wp_error( $saved ) && ! empty( $saved['path'] ) ) {
-                                    $image_url = esc_url( add_query_arg(
-                                        'v',
-                                        filemtime( $saved['path'] ),
-                                        str_replace( $uploads['basedir'], $uploads['baseurl'], $saved['path'] )
-                                    ) );
-                                }
-                            }
+                        switch ( $ir ) {
+                            case 'thumbnail':
+                                $wph = 150;
+                                $hph = 150;
+                                break;
 
-                            if ( ! $image_url ) { $image_url = $default_image_url; }
-                        } else {
-                            $image_url = $default_image_url;
+                            case 'medium':
+                                $wph = 300;
+                                $hph = 300;
+                                break;
+
+                            case 'large':
+                                $wph = 1024;
+                                $hph = 1024;
+                                break;
+
+                            case 'custom_500':
+                            case '500x500':
+                                $wph = 500;
+                                $hph = 500;
+                                break;
+
+                            case 'custom':
+                            case 'custom size':
+                            case 'custom_size':
+                            case 'custom-size':
+                                $wph = max( 1, (int) $custom_width );
+                                $hph = max( 1, (int) $custom_height );
+                                if ( $wph && ! $hph ) {
+                                    $hph = $wph;
+                                }
+                                if ( $hph && ! $wph ) {
+                                    $wph = $hph;
+                                }
+                                break;
+
+                            case 'full':
+                            default:
+                                // no resize, use original placeholder
+                                break;
                         }
+
+                        // If no resize requested (full or invalid) → use original placeholder directly
+                        if ( ! $wph || ! $hph ) {
+                            $image_url = esc_url_raw( $default_image_url );
+
+                        } else {
+
+                            $dest_name = 'wppostgrid-ph-' . $wph . 'x' . $hph . '.jpg';
+                            $dest_path = trailingslashit( $uploads['path'] ) . $dest_name;
+                            $dest_url  = trailingslashit( $uploads['url'] ) . $dest_name;
+
+                            // If file already exists and is a valid (non-empty) image, reuse it
+                            if ( file_exists( $dest_path ) && filesize( $dest_path ) > 5000 ) {
+
+                                $image_url = esc_url_raw(
+                                    add_query_arg( 'v', filemtime( $dest_path ), $dest_url )
+                                );
+
+                            } else {
+
+                                // Generate / regenerate resized placeholder safely
+                                $editor = wp_get_image_editor( $default_image_full_path );
+
+                                if ( ! is_wp_error( $editor ) ) {
+                                    if ( method_exists( $editor, 'set_quality' ) ) {
+                                        $editor->set_quality( 90 );
+                                    }
+
+                                    $editor->resize( $wph, $hph, true );
+                                    $saved = $editor->save( $dest_path );
+
+                                    if ( ! is_wp_error( $saved ) && ! empty( $saved['path'] ) ) {
+                                        $generated = $saved['path'];
+
+                                        // Wait a tiny bit until file is fully written (avoid 0-byte image)
+                                        $max_wait_ms = 200; // total wait ~200ms max
+                                        $step_ms     = 10;
+
+                                        while ( $max_wait_ms > 0 && file_exists( $generated ) && filesize( $generated ) < 5000 ) {
+                                            usleep( $step_ms * 1000 ); // microseconds
+                                            clearstatcache();
+                                            $max_wait_ms -= $step_ms;
+                                        }
+
+                                        if ( file_exists( $generated ) && filesize( $generated ) > 5000 ) {
+                                            $image_url = esc_url_raw(
+                                                add_query_arg(
+                                                    'v',
+                                                    filemtime( $generated ),
+                                                    str_replace( $uploads['basedir'], $uploads['baseurl'], $generated )
+                                                )
+                                            );
+                                        }
+                                    }
+                                }
+
+                                // If something failed, fall back to original placeholder URL
+                                if ( empty( $image_url ) ) {
+                                    $image_url = esc_url_raw( $default_image_url );
+                                }
+                            }
+                        }
+
                     } else {
-                        $image_url = $default_image_url;
+                        // If default placeholder file is missing, still send a safe URL value
+                        $image_url = esc_url_raw( $default_image_url );
                     }
                 }
             }
@@ -383,10 +455,12 @@ function flexipostgridbuilder_load_posts() {
                 }
             }
 
+            // Decode title first (fix &amp;)
+            $clean_title = html_entity_decode( get_the_title(), ENT_QUOTES, 'UTF-8' );
             // Title HTML
             $title_html = '';
             if ( $show_title ) {
-                $title_html = "<{$title_tag} class='post-title'><a href='" . esc_url( get_permalink() ) . "'>" . esc_html( get_the_title() ) . "</a></{$title_tag}>";
+                $title_html = "<{$title_tag} class='post-title'><a href='" . esc_url( get_permalink() ) . "'>" . esc_html( $clean_title ) . "</a></{$title_tag}>";
             }
 
             // per-post read-more (inject link)
@@ -394,7 +468,7 @@ function flexipostgridbuilder_load_posts() {
 
             // Collect
             $response['posts'][] = array(
-                'title'          => get_the_title(),
+                'title' => $clean_title,
                 'title_html'     => $title_html,
                 'excerpt'        => $show_excerpt ? wp_trim_words( get_the_excerpt(), $excerpt_length ) : '',
                 'link'           => get_permalink(),

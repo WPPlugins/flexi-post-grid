@@ -149,6 +149,11 @@ class Blog_Grid_Widget extends Widget_Base {
         
         $hover_animation_class = !empty($settings['button_hover_animation']) ? 'elementor-animation-' . $settings['button_hover_animation'] : '';
         
+        // NEW: Pagination Mode values for partials
+        $pagination_mode = $settings['pagination_mode'] ?? 'pagination'; // pagination | load_more | infinite
+        $load_more_text  = !empty($settings['load_more_text']) ? $settings['load_more_text'] : esc_html__('Load More', 'flexi-post-grid');
+
+
         
         // ===== Dynamic Category Options Update ===== //
         $categories = get_terms(['taxonomy' => $taxonomy, 'hide_empty' => true]);
@@ -181,6 +186,14 @@ class Blog_Grid_Widget extends Widget_Base {
             '--fpg-cols:%d;--fpg-cols-tablet:%d;--fpg-cols-mobile:%d;gap:%dpx;',
             $cols, $cols_tablet, $cols_mobile, $gutter_px
         );
+        
+        // NEW: make available to partials without changing structure
+        $fpg_runtime_pagination_mode = $pagination_mode;
+        $fpg_runtime_load_more_text  = $load_more_text;
+        $fpg_runtime_style_vars      = $style_vars;
+        $fpg_runtime_title_tag       = $title_tag;
+        $fpg_runtime_fallback_image  = $settings['fallback_image']['url'] ?? '';
+
         
         echo '<div class="blog-grid-filter" data-unique-id="' . esc_attr($unique_id) . '">';
         // Always show for 'post' type and check archive for custom post types

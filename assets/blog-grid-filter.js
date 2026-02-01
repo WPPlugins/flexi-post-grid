@@ -35,6 +35,11 @@ jQuery(window).on('elementor/frontend/init', function () {
         const uniqueId = postsContainer.data('unique-id');
         const paginationContainer = $(`#pagination-${uniqueId}`);
         const filterContainer = $this.find(`.category-filter`);
+        const paginationMode = (postsContainer.data('pagination-mode') || 'pagination'); // 'pagination' | 'load_more' | 'infinite'
+        const showPaginationFlag = (postsContainer.data('show-pagination') === 'yes');
+        let lastLoadedPage = 1; // track page for load more / infinite
+        let io = null;          // IntersectionObserver ref
+
 
         function setContainerHeight() {
           const totalHeight = postsContainer.outerHeight() + paginationContainer.outerHeight(true); //Include pagination height
@@ -46,6 +51,9 @@ jQuery(window).on('elementor/frontend/init', function () {
         }
 
         function loadPosts(category = 'all', page = 1) {
+          const effectiveMode = showPaginationFlag ? paginationMode : 'none';
+          const isAppend = (effectiveMode !== 'pagination' && effectiveMode !== 'none' && page > 1);
+          const nextPage = page;
           // Prevent loading in Elementor editor preview mode
           if (typeof elementor !== 'undefined' && elementor.editMode) {
             return;
@@ -80,11 +88,12 @@ jQuery(window).on('elementor/frontend/init', function () {
           var excludeCategories = postsContainer.data('exclude-categories');
           let hoverAnimation = postsContainer.data('hover-animation');
 
-          setContainerHeight();  //Lock height before clearing content
-          $this.addClass('loading');  //Add lazy load effect
-
-          postsContainer.html('');  // Clear content without showing "Loading..." text
-          paginationContainer.html('');
+          if (!isAppend) {
+            setContainerHeight();
+            $this.addClass('loading');
+            postsContainer.html('');
+            paginationContainer.html('');
+          }
 
           $.ajax({
             url: flexipostgridbuilder_params.ajax_url,
@@ -269,43 +278,162 @@ jQuery(window).on('elementor/frontend/init', function () {
                   html = '<p>No posts found.</p>';
                 }
 
-                postsContainer.html(html);
+                if (isAppend) {
+                  postsContainer.append(html);
+                } else {
+                  postsContainer.html(html);
+                  
+                  // ---- FIXED INFINITE SCROLL (IO + SCROLL-BOTTOM, NO autoInfinite) ----
+                  if (paginationMode === 'infinite' && showPaginationFlag) {
+
+                    // ensure sentinel exists
+                    if (!$this.find('.fpg-infinite-sentinel').length) {
+                      postsContainer.after('<div class="fpg-infinite-sentinel"></div>');
+                    }
+
+                    // reset previous observer for this grid
+                    if (io) { io.disconnect(); io = null; }
+
+                    let isLoadingMore = false;
+
+                    // helper: load next page safely
+                    const triggerNextPage = () => {
+                      const totalPages = parseInt(postsContainer.data('total-pages') || 1, 10);
+                      const nextPage = lastLoadedPage + 1;
+
+                      if (isLoadingMore) return;
+                      if (nextPage > totalPages) return;
+
+                      isLoadingMore = true;
+
+                      const category = filterContainer.find('li.active').data('category') || 'all';
+                      loadPosts(category, nextPage);
+
+                      // small delay lock to avoid double-fire
+                      setTimeout(() => { isLoadingMore = false; }, 500);
+                    };
+
+                    // IntersectionObserver → when sentinel enters viewport
+                    setTimeout(() => {
+                      const $sentinel = $this.find('.fpg-infinite-sentinel');
+                      if (!$sentinel.length || !('IntersectionObserver' in window)) return;
+
+                      io = new IntersectionObserver((entries) => {
+                        entries.forEach(entry => {
+
+                          // grid itself must be visible
+                          const rect = postsContainer[0].getBoundingClientRect();
+                          const gridVisible = rect.top < window.innerHeight && rect.bottom > 0;
+                          if (!gridVisible) return;
+
+                          if (entry.isIntersecting) {
+                            triggerNextPage();
+                          }
+                        });
+                      }, {
+                        root: null,
+                        rootMargin: '10px',   // start loading a bit before bottom
+                        threshold: 0.01
+                      });
+
+                      io.observe($sentinel[0]);
+                    }, 150);
+
+                    // Fallback: when scrollbar hits bottom of page (like Pexels)
+                    $(window)
+                      .off('scroll.fpgBottom-' + uniqueId)
+                      .on('scroll.fpgBottom-' + uniqueId, function () {
+
+                        const scrollBottom = window.innerHeight + window.scrollY;
+                        const pageBottom   = document.body.offsetHeight - 120;
+
+                        if (scrollBottom >= pageBottom) {
+                          triggerNextPage();
+                        }
+                      });
+                  }
+
+
+                }
+
+                // === Insert Loader (bottom) if not exists ===
+                if (!$this.find('.fpg-loader-bottom').length) {
+                    postsContainer.after('<div class="fpg-loader-bottom"><div class="fpg-spinner"></div></div>');
+                }
 
                 //Sequential Lazy Load Animation
                 const blogPostsEls = document.querySelectorAll(`.blog-post.blogPosts-${uniqueId}`);
                 blogPostsEls.forEach((post, index) => {
                   setTimeout(() => {
                     post.classList.add('loaded');  // Add animation with delay
-                  }, index * 150);  // Delay of 150ms between each post
+                  }, index * 30);  // Delay of 150ms between each post
                 });
+
+                // Wait until animation complete then remove loader
+                setTimeout(() => {
+                    const remaining = $this.find(`.blog-post.blogPosts-${uniqueId}:not(.loaded)`).length;
+                    if (remaining === 0) {
+                        $this.find('.fpg-loader-bottom').remove();
+                    }
+                }, blogPostsEls.length * 30 + 200);
 
                 $this.removeClass('loading'); //Remove loader after content loads
                 resetContainerHeight(); //Reset height after load
 
+                
                 // Pagination
                 let paginationHtml = '<div class="pagination">';
                 if (page > 1) {
                   paginationHtml += `<button class="prev-page" data-page="${page - 1}">Prev</button>`;
                 }
+                
+                // ===== Pagination UI handling (mode-aware) =====
+                const totalPages = parseInt(response.total_pages, 10) || 1;
+                postsContainer.data('total-pages', totalPages);   // <-- NEW
+                lastLoadedPage = nextPage;
 
-                let totalPages = parseInt(response.total_pages, 10) || 1;
-                let startPage = Math.max(page - 1, 1);
-                let endPage = Math.min(startPage + 3, totalPages);
+                if (effectiveMode === 'pagination') {
+                  let paginationHtml = '<div class="pagination">';
+                  if (nextPage > 1) paginationHtml += `<button class="prev-page" data-page="${nextPage - 1}">Prev</button>`;
 
-                if (endPage - startPage < 3) {
-                  startPage = Math.max(endPage - 3, 1);
+                  let startPage = Math.max(nextPage - 1, 1);
+                  let endPage = Math.min(startPage + 3, totalPages);
+                  if (endPage - startPage < 3) startPage = Math.max(endPage - 3, 1);
+
+                  for (let i = startPage; i <= endPage; i++) {
+                    paginationHtml += `<button class="page-number ${i === nextPage ? 'active' : ''}" data-page="${i}">${i}</button>`;
+                  }
+
+                  if (nextPage < totalPages) paginationHtml += `<button class="next-page" data-page="${nextPage + 1}">Next</button>`;
+                  paginationHtml += '</div>';
+
+                  paginationContainer.html(paginationHtml).toggle(showPaginationFlag);
+
+                } else if (effectiveMode === 'load_more') {
+                  const $btn = $this.find('.fpg-load-more');
+                  if (nextPage >= totalPages) {
+                    $btn.prop('disabled', true).addClass('is-hidden');
+                  } else {
+                    $btn.prop('disabled', false).removeClass('is-hidden');
+                  }
+                  paginationContainer.empty();
+
+                } else if (effectiveMode === 'infinite') {
+                  paginationContainer.empty();
+
+                  if (nextPage >= totalPages) {
+                    // all pages loaded → cleanup
+                    if (io) { io.disconnect(); io = null; }
+                    $this.find('.fpg-infinite-sentinel').remove();
+                    $(window).off('scroll.fpgBottom-' + uniqueId);
+                  }
+
+                } else {
+                  paginationContainer.empty();
+                  $this.find('.fpg-load-more').closest('.fpg-load-more-wrap').remove();
+                  $this.find('.fpg-infinite-sentinel').remove();
                 }
 
-                for (let i = startPage; i <= endPage; i++) {
-                  paginationHtml += `<button class="page-number ${i === page ? 'active' : ''}" data-page="${i}">${i}</button>`;
-                }
-
-                if (page < totalPages) {
-                  paginationHtml += `<button class="next-page" data-page="${page + 1}">Next</button>`;
-                }
-
-                paginationHtml += '</div>';
-                paginationContainer.html(paginationHtml);
               }
 
               paginationContainer.toggle(showPagination === 'yes');
@@ -340,10 +468,15 @@ jQuery(window).on('elementor/frontend/init', function () {
         filterContainer.find('li').on('click', function () {
           filterContainer.find('li').removeClass('active');
           $(this).addClass('active');
-          $this.removeClass('loading');
           let category = $(this).data('category');
-          loadPosts(category);
+          lastLoadedPage = 1;
+
+          if (io) { io.disconnect(); io = null; }
+
+          loadPosts(category, 1);
         });
+
+
 
         // Pagination click event
         $(document).on('click', `#pagination-${uniqueId} button`, function () {
@@ -351,6 +484,15 @@ jQuery(window).on('elementor/frontend/init', function () {
           let category = filterContainer.find('li.active').data('category') || 'all';
           loadPosts(category, page);
         });
+        
+        // LOAD MORE (only when enabled)
+        if (showPaginationFlag && paginationMode === 'load_more') {
+          $this.off('click.fpg').on('click.fpg', '.fpg-load-more', function (e) {
+            e.preventDefault();
+            const category = filterContainer.find('li.active').data('category') || 'all';
+            loadPosts(category, lastLoadedPage + 1);
+          });
+        }
 
         //Initial load
         loadPosts();

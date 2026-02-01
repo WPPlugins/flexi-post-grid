@@ -3,7 +3,7 @@
  * Plugin Name: Flexi Post Grid
  * Plugin URI: https://creativewebui.com/flexi-post-grid/
  * Description: Create customizable post grids with advanced filtering, pagination, and Elementor integration. Includes preset grid styles so users can quickly design layouts without extra effort.
- * Version: 1.0.0
+ * Version: 1.1.0
  * Author: CreativeWebUI
  * Author URI: https://creativewebui.com
  * License: GPLv2 or later
@@ -11,7 +11,7 @@
  * Text Domain: flexi-post-grid
  * Domain Path: /languages
  * Requires at least: 5.6
- * Tested up to: 6.8
+ * Tested up to: 6.9
  * Requires PHP: 7.4
  */
 

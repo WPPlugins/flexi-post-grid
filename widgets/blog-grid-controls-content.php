@@ -274,6 +274,24 @@ $this->add_control(
     ]
 );
 
+// Pagination Mode (Select)
+$this->add_control(
+    'pagination_mode',
+    [
+        'label'   => esc_html__('Pagination Mode', 'flexi-post-grid'),
+        'type'    => \Elementor\Controls_Manager::SELECT,
+        'default' => 'pagination', // pagination | load_more | infinite
+        'options' => [
+            'pagination'   => esc_html__('Classic Pagination', 'flexi-post-grid'),
+            'load_more'    => esc_html__('Load More Button (AJAX)', 'flexi-post-grid'),
+            'infinite'     => esc_html__('Infinite Scroll (AJAX)', 'flexi-post-grid'),
+        ],
+        'condition' => [ // 👈 NEW
+            'show_pagination' => 'yes',
+        ],
+    ]
+);
+
 $this->add_control(
     'show_filter',
     [

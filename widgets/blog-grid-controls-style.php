@@ -3298,9 +3298,211 @@ $this->add_control(
         'default' => '#090275', // Default loader color
         'selectors' => [
             '{{WRAPPER}} .blog-grid-filter.loading::after' => '--c:no-repeat linear-gradient({{VALUE}} 0 0);',
+            '{{WRAPPER}} .fpg-loader-bottom::before' => '--c:no-repeat linear-gradient({{VALUE}} 0 0);',
         ],
     ]
 );
+
+$this->end_controls_section();
+
+
+// Load More Button Styles
+$this->start_controls_section(
+    'fpg_load_more_style_section',
+    [
+        'label'     => __( 'Load More Button', 'flexi-post-grid' ),
+        'tab'       => \Elementor\Controls_Manager::TAB_STYLE,
+        'condition' => [ 'pagination_mode' => 'load_more' ],
+    ]
+);
+
+// Typography
+$this->add_group_control(
+    \Elementor\Group_Control_Typography::get_type(),
+    [
+        'name'     => 'fpg_load_more_typography',
+        'selector' => '{{WRAPPER}} .fpg-load-more',
+    ]
+);
+
+// Padding
+$this->add_responsive_control(
+    'fpg_load_more_padding',
+    [
+        'label'      => __( 'Padding', 'flexi-post-grid' ),
+        'type'       => \Elementor\Controls_Manager::DIMENSIONS,
+        'size_units' => [ 'px', 'em', '%' ],
+        'selectors'  => [
+            '{{WRAPPER}} .fpg-load-more' => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+        ],
+    ]
+);
+
+// Margin
+$this->add_responsive_control(
+    'fpg_load_more_margin',
+    [
+        'label'      => __( 'Margin', 'flexi-post-grid' ),
+        'type'       => \Elementor\Controls_Manager::DIMENSIONS,
+        'size_units' => [ 'px', 'em', '%' ],
+        'selectors'  => [
+            '{{WRAPPER}} .fpg-load-more-wrap' => 'margin: {{TOP}}{{UNIT}} auto {{BOTTOM}}{{UNIT}} auto;',
+        ],
+    ]
+);
+
+// Border
+$this->add_group_control(
+    \Elementor\Group_Control_Border::get_type(),
+    [
+        'name'     => 'fpg_load_more_border',
+        'selector' => '{{WRAPPER}} .fpg-load-more',
+    ]
+);
+
+// Border Radius
+$this->add_responsive_control(
+    'fpg_load_more_border_radius',
+    [
+        'label'      => __( 'Border Radius', 'flexi-post-grid' ),
+        'type'       => \Elementor\Controls_Manager::DIMENSIONS,
+        'size_units' => [ 'px', '%' ],
+        'selectors'  => [
+            '{{WRAPPER}} .fpg-load-more' => 'border-radius: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+        ],
+    ]
+);
+
+// Full Width Toggle
+$this->add_control(
+    'fpg_load_more_fullwidth',
+    [
+        'label'     => __( 'Full Width Button', 'flexi-post-grid' ),
+        'type'      => \Elementor\Controls_Manager::SWITCHER,
+        'selectors' => [
+            '{{WRAPPER}} .fpg-load-more' => 'width: 100%; display:block;',
+        ],
+    ]
+);
+
+// Alignment
+$this->add_responsive_control(
+    'fpg_load_more_alignment',
+    [
+        'label'     => __( 'Alignment', 'flexi-post-grid' ),
+        'type'      => \Elementor\Controls_Manager::CHOOSE,
+        'options'   => [
+            'left' => [
+                'title' => __( 'Left', 'flexi-post-grid' ),
+                'icon'  => 'eicon-text-align-left',
+            ],
+            'center' => [
+                'title' => __( 'Center', 'flexi-post-grid' ),
+                'icon'  => 'eicon-text-align-center',
+            ],
+            'right' => [
+                'title' => __( 'Right', 'flexi-post-grid' ),
+                'icon'  => 'eicon-text-align-right',
+            ],
+        ],
+        'default'   => 'center',
+        'selectors' => [
+            '{{WRAPPER}} .fpg-load-more-wrap' => 'text-align: {{VALUE}};',
+        ],
+    ]
+);
+
+/* -------------------------------------------------------
+ * Normal + Hover Tabs (Text + Background Colors Only)
+ * ------------------------------------------------------*/
+$this->start_controls_tabs(
+    'fpg_load_more_color_tabs'
+);
+
+/* ---------------------------------
+ * Normal Tab
+ * ---------------------------------*/
+$this->start_controls_tab(
+    'fpg_load_more_tab_normal',
+    [
+        'label' => __( 'Normal', 'flexi-post-grid' ),
+    ]
+);
+
+// Normal Text Color
+$this->add_control(
+    'fpg_load_more_text_color',
+    [
+        'label'     => __( 'Text Color', 'flexi-post-grid' ),
+        'type'      => \Elementor\Controls_Manager::COLOR,
+        'selectors' => [
+            '{{WRAPPER}} .fpg-load-more' => 'color: {{VALUE}};',
+        ],
+    ]
+);
+
+// Normal Background Color
+$this->add_control(
+    'fpg_load_more_bg_color',
+    [
+        'label'     => __( 'Background Color', 'flexi-post-grid' ),
+        'type'      => \Elementor\Controls_Manager::COLOR,
+        'selectors' => [
+            '{{WRAPPER}} .fpg-load-more' => 'background-color: {{VALUE}};',
+        ],
+    ]
+);
+
+$this->end_controls_tab();
+
+/* ---------------------------------
+ * Hover Tab
+ * ---------------------------------*/
+$this->start_controls_tab(
+    'fpg_load_more_tab_hover',
+    [
+        'label' => __( 'Hover', 'flexi-post-grid' ),
+    ]
+);
+
+// Hover Text Color
+$this->add_control(
+    'fpg_load_more_hover_text_color',
+    [
+        'label'     => __( 'Text Color (Hover)', 'flexi-post-grid' ),
+        'type'      => \Elementor\Controls_Manager::COLOR,
+        'selectors' => [
+            '{{WRAPPER}} .fpg-load-more:hover' => 'color: {{VALUE}};',
+        ],
+    ]
+);
+
+// Hover Background Color
+$this->add_control(
+    'fpg_load_more_hover_bg_color',
+    [
+        'label'     => __( 'Background Color (Hover)', 'flexi-post-grid' ),
+        'type'      => \Elementor\Controls_Manager::COLOR,
+        'selectors' => [
+            '{{WRAPPER}} .fpg-load-more:hover' => 'background-color: {{VALUE}};',
+        ],
+    ]
+);
+
+// Hover Border Color (Unique — No Conflict)
+$this->add_control(
+    'fpg_load_more_hover_border_color',
+    [
+        'label'     => __( 'Border Color (Hover)', 'flexi-post-grid' ),
+        'type'      => \Elementor\Controls_Manager::COLOR,
+        'selectors' => [
+            '{{WRAPPER}} .fpg-load-more:hover' => 'border-color: {{VALUE}};',
+        ],
+    ]
+);
+
+$this->end_controls_tab();
+$this->end_controls_tabs();
 
 $this->end_controls_section();
 

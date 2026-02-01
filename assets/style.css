@@ -350,3 +350,77 @@ ul.custom-fields li { margin-right: 10px; }
 [data-disable-thumbnail-click="yes"] .post-thumbnail a { pointer-events: none; cursor: default; }
 /* Disable meta link if data-disable-meta-click="yes" */
 [data-disable-meta-click="yes"] .post-meta a { pointer-events: none; cursor: default; }
+
+.fpg-load-more { cursor:pointer; }
+.fpg-load-more.is-hidden { display:none; }
+
+
+
+
+/* -------------------------------------------------
+   Bottom loader for infinite scroll: .fpg-loader-bottom
+   (Keeps existing overlay loader untouched)
+   ------------------------------------------------- */
+
+/* 1) Base style: make it behave like the last grid item */
+.fpg-loader-bottom {
+  display: none;            /* hidden when not loading */
+  position: relative;
+  min-height: 70px;         /* space for spinner */
+  width: 100%;
+  top: 0 !important;
+
+  /* For CSS grid layouts: force full-row item at bottom */
+  grid-column: 1 / -1;
+
+  /* For flex layouts: push to the very end */
+  order: 9999;
+}
+
+/* 2) Only show when the widget is in "loading" state */
+.fpg-loader-bottom {
+  display: block;
+}
+
+/* 3) Spinner inside .fpg-loader-bottom
+      Reuse the SAME animation style as your existing loader
+      (uses your existing @keyframes l32-1 and l32-2)
+*/
+.fpg-loader-bottom::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+
+  /* same look as .blog-grid-filter.loading::after */
+  --c: no-repeat linear-gradient(#090275 0 0);
+  background:
+    var(--c), var(--c), var(--c),
+    var(--c), var(--c), var(--c),
+    var(--c), var(--c), var(--c);
+  background-size: 12px 12px;
+  border-radius: 4px;
+  animation: l32-1 1s infinite, l32-2 1s infinite;
+}
+
+/* Optional: tiny top margin so it doesn't stick to last card */
+.fpg-loader-bottom {
+  margin-top: 12px;
+}
+
+.blog-posts-container .blog-post{
+	visibility: hidden;
+	height: 0;
+	opacity: 0;
+}
+
+.blog-posts-container .blog-post:not(.loaded) {
+	padding: 0 !important;
+}
+
+.blog-posts-container .blog-post.loaded{
+	opacity: 1;
+	visibility: visible;
+	height: auto;
+}
