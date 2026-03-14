@@ -90,6 +90,11 @@ echo '<div id="' . esc_attr( $unique_id ) . '" class="blog-posts-container ' . e
         data-include-categories=\'' . esc_attr( wp_json_encode( $include_categories ) ) . '\'
         data-exclude-categories=\'' . esc_attr( wp_json_encode( $exclude_categories ) ) . '\'
         data-selected-categories=\'' . esc_attr( wp_json_encode( $include_categories ) ) . '\'
+        
+        data-include-posts="' . esc_attr( isset($settings['include_posts']) ? $settings['include_posts'] : '' ) . '"
+        data-exclude-posts="' . esc_attr( isset($settings['exclude_posts']) ? $settings['exclude_posts'] : '' ) . '"
+        data-post-offset="' . esc_attr( isset($settings['post_offset']) ? absint($settings['post_offset']) : 0 ) . '"
+
         data-column="' . esc_attr( $cols ) . '"
         data-column-tablet="' . esc_attr( $cols_tablet ) . '"
         data-column-mobile="' . esc_attr( $cols_mobile ) . '"

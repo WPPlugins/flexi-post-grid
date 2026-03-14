@@ -42,6 +42,44 @@ $this->add_control('exclude_categories', [
     'multiple' => true,
 ]);
 
+// ===============================
+// Include/Exclude Posts + Offset
+// ===============================
+
+$this->add_control(
+    'include_posts',
+    [
+        'label'       => __( 'Include Posts (IDs)', 'flexi-post-grid' ),
+        'type'        => Controls_Manager::TEXT,
+        'label_block' => true,
+        'description' => __( 'Comma-separated Post IDs. Example: 12,45,78. If set, ONLY these posts will show (still supports pagination).', 'flexi-post-grid' ),
+    ]
+);
+
+$this->add_control(
+    'exclude_posts',
+    [
+        'label'       => __( 'Exclude Posts (IDs)', 'flexi-post-grid' ),
+        'type'        => Controls_Manager::TEXT,
+        'label_block' => true,
+        'description' => __( 'Comma-separated Post IDs. Example: 12,45,78.', 'flexi-post-grid' ),
+    ]
+);
+
+$this->add_control(
+    'post_offset',
+    [
+        'label'       => __( 'Post Offset', 'flexi-post-grid' ),
+        'type'        => Controls_Manager::NUMBER,
+        'min'         => 0,
+        'step'        => 1,
+        'default'     => 0,
+        'description' => __( 'Skip first N posts (pagination will still work).', 'flexi-post-grid' ),
+    ]
+);
+
+
+
 $this->add_control('posts_per_page', [
     'label'   => __('Posts Per Page', 'flexi-post-grid'),
     'type'    => Controls_Manager::NUMBER,

@@ -171,6 +171,12 @@ function flexipostgridbuilder_load_posts() {
     $exclude_categories = isset( $req['exclude_categories'] ) ? flexipostgridbuilder_to_int_array( $req['exclude_categories'] ) : array();
     $category_ids       = isset( $req['categories'] )         ? flexipostgridbuilder_to_int_array( $req['categories'] )         : array();
 
+    // Include / Exclude posts (IDs) + Offset
+    $include_posts = isset( $req['include_posts'] ) ? flexipostgridbuilder_to_int_array( $req['include_posts'] ) : array();
+    $exclude_posts = isset( $req['exclude_posts'] ) ? flexipostgridbuilder_to_int_array( $req['exclude_posts'] ) : array();
+    $post_offset   = isset( $req['post_offset'] )   ? max( 0, absint( $req['post_offset'] ) ) : 0;
+
+
     // ----- Taxonomy detection (use the *real* CPT taxonomy) -----
     $taxonomy = 'category';
     if ( 'post' !== $post_type ) {
@@ -188,6 +194,24 @@ function flexipostgridbuilder_load_posts() {
         'order'               => $post_order,
         'orderby'             => $sort_by,
     );
+
+    // Exclude posts
+    if ( ! empty( $exclude_posts ) ) {
+        $args['post__not_in'] = $exclude_posts;
+    }
+
+    // Include posts (Manual) — if set, ONLY these posts
+    if ( ! empty( $include_posts ) ) {
+        $args['post__in'] = $include_posts;
+
+        // Optional: keep manual order (IDs order)
+        $args['orderby'] = 'post__in';
+        $args['order']   = 'ASC';
+    }
+
+    if ( ! empty( $include_posts ) ) {
+        $taxonomy = ''; // disables taxonomy filtering
+    }
 
     // Build tax_query once
     $tax_query = array();
@@ -209,13 +233,100 @@ function flexipostgridbuilder_load_posts() {
         $args['tax_query'] = ( count( $tax_query ) > 1 ) ? array_merge( array( 'relation' => 'AND' ), $tax_query ) : $tax_query;
     }
 
+    // ✅ 1) If Include Posts is set, DO NOT disable taxonomy filtering.
+    // ❌ REMOVE this from your code (it breaks category filter):
+    // if ( ! empty( $include_posts ) ) { $taxonomy = ''; }
+
+    // ✅ Default
+    $total_pages = 1;
+
+    /**
+     * ✅ Include Posts + Exclude Posts + Category Filter + Offset + Pagination
+     * Runs BEFORE WP_Query so final $args are actually used.
+     */
+    if ( ! empty( $include_posts ) ) {
+
+        // Remove excluded IDs from included list
+        if ( ! empty( $exclude_posts ) ) {
+            $include_posts = array_values( array_diff( $include_posts, $exclude_posts ) );
+        }
+
+        // If you want category filter to work with Include Posts:
+        // We must filter the included IDs by tax_query/category, then slice.
+        $ids_source = $include_posts;
+
+        if ( ! empty( $args['tax_query'] ) || ( isset( $category ) && 'all' !== $category ) ) {
+
+            $id_args = $args;
+
+            $id_args['fields']         = 'ids';
+            $id_args['posts_per_page'] = -1;
+            $id_args['paged']          = 1;
+            $id_args['no_found_rows']  = true;
+
+            $id_args['post__in'] = $include_posts;
+            $id_args['orderby']  = 'post__in';
+            $id_args['order']    = 'ASC';
+
+            $matched_ids = get_posts( $id_args );
+            $ids_source  = is_array( $matched_ids ) ? array_values( $matched_ids ) : array();
+        }
+
+        // Apply OFFSET + PAGED slicing on final IDs list
+        $start    = $post_offset + ( ( $paged - 1 ) * $posts_per_page );
+        $page_ids = array_slice( $ids_source, $start, $posts_per_page );
+
+        // Total pages based on available IDs AFTER offset
+        $available   = max( 0, count( $ids_source ) - $post_offset );
+        $total_pages = ( $posts_per_page > 0 ) ? (int) ceil( $available / $posts_per_page ) : 1;
+        if ( $total_pages < 1 ) { $total_pages = 1; }
+
+        // Build final query args for this page
+        if ( empty( $page_ids ) ) {
+            $args['post__in']        = array( 0 ); // return empty
+            $args['posts_per_page']  = $posts_per_page;
+            $args['paged']           = 1;
+        } else {
+            $args['post__in']        = $page_ids;
+            $args['orderby']         = 'post__in';
+            $args['order']           = 'ASC';
+            $args['posts_per_page']  = count( $page_ids ); // exact
+            $args['paged']           = 1;
+        }
+
+        // Important: never use offset in include mode
+        unset( $args['offset'] );
+
+    } else {
+
+        // ✅ Normal mode offset with pagination support
+        if ( $post_offset > 0 ) {
+            $args['offset'] = ( ( $paged - 1 ) * $posts_per_page ) + $post_offset;
+            $args['paged']  = 1;
+        }
+    }
+
+    // ✅ NOW run WP_Query (final $args are ready)
     $query = new WP_Query( $args );
+
+    // ✅ Total pages for NORMAL mode (include mode already computed above)
+    if ( empty( $include_posts ) ) {
+        $total_pages = intval( $query->max_num_pages );
+
+        if ( $post_offset > 0 ) {
+            $found = max( 0, intval( $query->found_posts ) - $post_offset );
+            $total_pages = ( $posts_per_page > 0 ) ? (int) ceil( $found / $posts_per_page ) : 1;
+            if ( $total_pages < 1 ) { $total_pages = 1; }
+        }
+    }
+
 
     // -------- Response scaffold --------
     $response = array(
         'unique_id'        => $unique_id,
         'posts'            => array(),
-        'total_pages'      => intval( $query->max_num_pages ),
+        //'total_pages'      => intval( $query->max_num_pages ),
+        'total_pages' => $total_pages,
         'current_page'     => $paged,
         'grid_style'       => $grid_style,
         'read_more'        => '', // set per post
@@ -530,9 +641,24 @@ function flexipostgridbuilder_fetch_categories() {
         wp_die();
     }
 
-    // Determine taxonomy
-    $taxonomies = get_object_taxonomies( $post_type, 'names' );
-    $taxonomy   = ( ! empty( $taxonomies ) ) ? reset( $taxonomies ) : 'category';
+    // Determine taxonomy (prefer hierarchical like categories)
+    $taxonomy = 'category';
+
+    $tax_objects = get_object_taxonomies( $post_type, 'objects' );
+    if ( ! empty( $tax_objects ) ) {
+        foreach ( $tax_objects as $tax_obj ) {
+            if ( ! empty( $tax_obj->hierarchical ) ) {
+                $taxonomy = $tax_obj->name;
+                break;
+            }
+        }
+    }
+
+    // If still empty or invalid, fallback safely
+    if ( empty( $taxonomy ) || ! taxonomy_exists( $taxonomy ) ) {
+        $taxonomy = 'category';
+    }
+
 
     // Retrieve terms
     $terms = get_terms( array(

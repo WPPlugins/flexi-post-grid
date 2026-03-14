@@ -86,6 +86,11 @@ jQuery(window).on('elementor/frontend/init', function () {
           let fallbackImage = postsContainer.data('fallback-image') || ''; // Ensure fallback image is set
           var includeCategories = postsContainer.data('include-categories');
           var excludeCategories = postsContainer.data('exclude-categories');
+          
+          let includePosts = postsContainer.data('include-posts') || '';
+          let excludePosts = postsContainer.data('exclude-posts') || '';
+          let postOffset   = parseInt(postsContainer.data('post-offset'), 10) || 0;
+
           let hoverAnimation = postsContainer.data('hover-animation');
 
           if (!isAppend) {
@@ -138,6 +143,9 @@ jQuery(window).on('elementor/frontend/init', function () {
               read_more_icon2: postsContainer.data('read-more-icon2') || '',
               include_categories: includeCategories,
               exclude_categories: excludeCategories,
+              include_posts: includePosts,
+              exclude_posts: excludePosts,
+              post_offset: postOffset,
               hover_animation: postsContainer.data('hover-animation'),
               security: flexipostgridbuilder_params.security
             },
@@ -436,7 +444,8 @@ jQuery(window).on('elementor/frontend/init', function () {
 
               }
 
-              paginationContainer.toggle(showPagination === 'yes');
+              //paginationContainer.toggle(showPagination === 'yes');
+              paginationContainer.toggle(showPaginationFlag);
 
               if (showFilter === 'yes') {
                 filterContainer.css("display", "flex").show();
@@ -584,19 +593,25 @@ jQuery(document).ready(function ($) {
 
     currentModel = model;
 
-    const postTypeField = panel.$el.find('[data-setting="post_type"]');
-    const includeField = panel.$el.find('[data-setting="include_categories"]');
-    const excludeField = panel.$el.find('[data-setting="exclude_categories"]');
+    const postTypeField = panel.$el.find('select[data-setting="post_type"]');
+    const includeField = panel.$el.find('select[data-setting="include_categories"]');
+    const excludeField = panel.$el.find('select[data-setting="exclude_categories"]');
     const postType = model.get('settings').get('post_type');
 
     // Populate initially
-    updateCategoryOptions(postType, includeField, excludeField, model);
+    updateCategoryOptions(postType, includeField, excludeField, currentModel);
 
     // On post type change
-    postTypeField.off('change').on('change', function () {
+    postTypeField.off('change.fpgPostType').on('change.fpgPostType', function () {
       const newPostType = $(this).val();
+
+      // Clear UI immediately to avoid showing old options for a moment
+      includeField.empty();
+      excludeField.empty();
+
       updateCategoryOptions(newPostType, includeField, excludeField, model);
     });
+
   }
 
   function updateCategoryOptions(postType, includeField, excludeField, model = null) {
@@ -612,34 +627,38 @@ jQuery(document).ready(function ($) {
       },
       success: function (response) {
         if (response.success) {
+          // Save current selected values from model
+          const settings = model ? model.get('settings') : currentModel?.get('settings');
+          const selectedInclude = (settings?.get('include_categories') || []).map(String);
+          const selectedExclude = (settings?.get('exclude_categories') || []).map(String);
+
+          // Clear and rebuild <select> options
           includeField.empty();
           excludeField.empty();
 
           $.each(response.data, function (id, name) {
-            includeField.append($('<option>', { value: id, text: name }));
-            excludeField.append($('<option>', { value: id, text: name }));
+            includeField.append($('<option>', { value: String(id), text: name }));
+            excludeField.append($('<option>', { value: String(id), text: name }));
           });
 
-          const settings = model ? model.get('settings') : currentModel?.get('settings');
-          const selectedInclude = settings?.get('include_categories') || [];
-          const selectedExclude = settings?.get('exclude_categories') || [];
+          // Restore selections ONLY if those terms still exist in new taxonomy
+          const availableIds = Object.keys(response.data).map(String);
 
-          // Only trigger change if values differ
-          const currentInclude = includeField.val() || [];
-          const currentExclude = excludeField.val() || [];
+          const finalInclude = selectedInclude.filter(v => availableIds.includes(v));
+          const finalExclude = selectedExclude.filter(v => availableIds.includes(v));
 
-          const includeChanged = selectedInclude.sort().join(',') !== currentInclude.sort().join(',');
-          const excludeChanged = selectedExclude.sort().join(',') !== currentExclude.sort().join(',');
+          // Update UI + elementor model (important)
+          includeField.val(finalInclude).trigger('change');
+          excludeField.val(finalExclude).trigger('change');
 
-          if (includeChanged) {
-            includeField.val(selectedInclude).trigger('change');
-          }
-
-          if (excludeChanged) {
-            excludeField.val(selectedExclude).trigger('change');
+          // If old values are not valid for new post type, wipe them from model
+          if (settings) {
+            settings.set('include_categories', finalInclude);
+            settings.set('exclude_categories', finalExclude);
           }
         }
       }
+
     });
   }
 
