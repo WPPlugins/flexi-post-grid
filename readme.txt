@@ -1,10 +1,10 @@
 === Flexi Post Grid ===
 Contributors: creativewebui
-Tags: elementor grid, event grid, blog grid, post slider, product grid
+Tags: post grid, quick view popup, blog grid, post slider, product grid
 Requires at least: 5.6
 Tested up to: 6.9.4
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,7 +12,7 @@ AJAX-powered Post Grid widget for Elementor with preset layouts, filters, pagina
 
 == Description ==
 
-Flexi Post Grid is a powerful Elementor Post Grid plugin that helps you display posts, pages, and custom post types in clean and flexible layouts.
+📄 Flexi Post Grid is a powerful Elementor Post Grid plugin that helps you display posts, pages, and custom post types in clean and flexible layouts.
 
 Instead of designing complex layouts manually, you can start with ready-made grid styles and customize everything directly inside Elementor. Control spacing, typography, images, overlays, and element visibility without writing code.
 
@@ -27,130 +27,153 @@ Flexi Post Grid is perfect for blogs, news websites, portfolios, events, WooComm
 == Video Demo ==
 https://www.youtube.com/watch?v=OiRiQo9zrlo
 
-== How Flexi Post Grid Works ==
+== ⚙️ How Flexi Post Grid Works ==
 
-Step 1: **Select Your Content**
+🔹 Step 1: **Select Your Content**
 
-Choose the post type and control which posts appear in the grid.  
-Filter by categories, include or exclude specific posts, and control sorting or post offset.
+🔹 Step 2: **Choose a Layout**
 
-Step 2: **Choose a Layout**
+🔹 Step 3: **Customize the Appearance**
 
-Start with a preset grid design suitable for blogs, news websites, portfolios, or events.  
-Layouts automatically adapt to different screen sizes.
+🔹 Step 4: **Display the Grid Anywhere**
 
-Step 3: **Customize the Appearance**
+== 🎁 Free Features ==
 
-Adjust colors, typography, spacing, overlays, and image settings.  
-Control which elements appear inside the grid such as title, meta, excerpt, thumbnail, or button.
-
-Step 4: **Display the Grid Anywhere**
-
-Insert the Flexi Post Grid widget into any Elementor section and instantly display dynamic content.
-
-== Free Features ==
-
-- **10 Ready-to-Use Grid Layouts**  
+- 🧩 **10 Ready-to-Use Grid Layouts**  
 Start with modern layouts designed for blogs, portfolios, and content sections.
 
-- **Flexible Query Controls**  
+- 🔍 **Flexible Query Controls**  
 Choose post type, filter by categories, include or exclude specific posts, and control sorting.
 
-- **Post Offset Support**  
+- ⏭️ **Post Offset Support**  
 Skip the first set of posts to create unique content flows.
 
-- **Advanced Image Settings**  
+- 🖼️ **Advanced Image Settings**  
 Control image size, object-fit behavior, and wrapper height.
 
-- **Grid Button Hover Effects**  
+- ✨ **Grid Button Hover Effects**  
 Add interactive hover animations to grid buttons.
 
-- **Post Meta Display**  
+- 🏷️ **Post Meta Display**  
 Show categories, author name, publication date, and tags.
 
-- **Element Visibility Options**  
+- 👁️ **Element Visibility Options**  
 Toggle individual elements like title, thumbnail, meta, excerpt, and button.
 
-- **Custom Icons for Buttons**  
+- 🔘 **Custom Icons for Buttons**  
 Use icons alongside call-to-action buttons.
 
-- **Fallback Image Support**  
+- 🧱 **Fallback Image Support**  
 Display a default image if a post does not have a featured image.
 
-- **Overlay Effects**  
+- 🎨 **Overlay Effects**  
 Apply overlay layers to images for improved visual styling.
 
-- **Responsive Layout Controls**  
+- 📱 **Responsive Layout Controls**  
 Define grid behavior separately for desktop, tablet, and mobile.
 
-- **Custom CSS Field**  
+- 💻 **Custom CSS Field**  
 Add additional styling directly from the widget settings.
 
-- **Optional AJAX Filters**  
+- ⚡ **Optional AJAX Filters**  
 Allow users to filter posts dynamically without page reloads.
 
-- **Custom Loader Color**  
+- 🎛️ **Custom Loader Color**  
 Adjust the loader animation color used during AJAX loading.
 
-- **Optimized Performance**  
+- 🚀 **Optimized Performance**  
 Lightweight code ensures smooth loading and good performance.
 
-== Learn More ==
+== 🔗 Learn More ==
 
-- [🌐 Plugin Demo](https://creativewebui.com/flexi-post-grid/preset-grids/) – Explore different grid layouts in action.
+- 🌐 [Plugin Demo](https://creativewebui.com/flexi-post-grid/preset-grids/) – Explore different grid layouts in action.
 
-- [📘 Documentation](https://creativewebui.com/flexi-post-grid/documentation/) – Step-by-step guides and tutorials.
+- 📘 [Documentation](https://creativewebui.com/flexi-post-grid/documentation/) – Step-by-step guides and tutorials.
 
-- [⭐ Get Pro Version](https://creativewebui.com/flexi-post-grid/pricing/) – Unlock advanced layouts, WooCommerce grids, sliders, and additional customization options.
+- ⭐ [Get Pro Version](https://creativewebui.com/flexi-post-grid/pricing/) – Unlock advanced layouts, WooCommerce grids, sliders, and additional customization options.
 
-== Pro Features ==
+== 🚀 Pro Features ==
 
-Flexi Post Grid Pro expands the plugin with additional layout options and advanced features.
-
-- **16+ Premium Layout Designs**  
+- 🎯 **16+ Premium Layout Designs**  
 Additional layouts for blogs, portfolios, events, teams, and products.
 
-- **WooCommerce Product Grid**  
+- 🛒 **WooCommerce Product Grid**  
 Display products with price, hover images, color swatches, and wishlist features.
 
-- **Grid Slider / Carousel Mode**  
+- 🎞️ **Grid Slider / Carousel Mode**  
 Convert any grid into a slider with autoplay, navigation arrows, and pagination dots.
 
-- **Advanced Slider Controls**  
+- ⚙️ **Advanced Slider Controls**  
 Adjust slides per view, autoplay timing, spacing, and animation speed.
 
-- **AJAX Pagination Options**  
+- 🔄 **AJAX Pagination Options**  
 Classic pagination, load more button, and infinite scroll.
 
-- **Image Hover Animations**  
+- ✨ **Image Hover Animations**  
 Add interactive animations and overlay effects to grid images.
 
-- **Dynamic Custom Field Integration**  
+- 🔗 **Dynamic Custom Field Integration**  
 Display custom fields created by third-party plugins.
 
-- **Wishlist System**  
+- ❤️ **Wishlist System**  
 Built-in wishlist feature with shortcode support: [fpg_wishlist].
 
-- **Event Expiration Logic**  
+- 📅 **Event Expiration Logic**  
 Automatically hide expired events based on the event date.
 
-- **Enhanced Responsive Controls**  
+- 📱 **Enhanced Responsive Controls**  
 Fine-tune layout behavior across different devices.
 
-- **Custom CSS Per Grid**  
+- 🎨 **Custom CSS Per Grid**  
 Apply individual CSS styling for specific grid instances.
 
-== Ideal For ==
+---
 
-- **Blog Websites** – Display recent posts and featured articles in modern grid layouts.
+### 🔎 **AJAX Content Popup (Posts & Custom Post Types)**
 
-- **Online Magazines** – Organize large volumes of content with categorized grids.
+- ⚡ Open post details in a fast AJAX popup without page reload  
+- 📝 Show title, image, content/excerpt, categories, and meta  
+- 🔌 Supports custom fields (ACF) and shortcodes  
+- 🔗 Add custom action button for internal or external links  
+- 🎨 Fully customizable design and responsive behavior  
 
-- **Creative Agencies** – Showcase projects, portfolios, and team members.
+- 🌐 [View Demo](https://creativewebui.com/flexi-post-grid/quick-view-popup/) – See the AJAX post popup in action.
 
-- **WooCommerce Stores** – Present products in dynamic product grids.
+---
 
-- **Content Publishers** – Manage and display large content libraries effectively.
+### 📅 **Event Popup (Advanced Event Layout)**
+
+- 📅 Display event start date, end date, expiry date, and location  
+- ⛔ Automatically hide expired events  
+- ⏱️ Flexible date formats and optional countdown timer  
+- 🎟️ Add action buttons such as Book Now, Register, or View Details  
+- 📌 Ideal for events, webinars, and time-based content  
+
+- 🌐 [View Demo](https://creativewebui.com/flexi-post-grid/quick-view-popup/) – Explore the event popup layout.
+
+---
+
+### 🛒 **WooCommerce Product Popup (Quick View)**
+
+- 🛒 Open product quick view popup directly from the grid  
+- 🖼️ Show product image/gallery, title, description, price, rating, SKU, and stock  
+- 🎨 Supports variable products, color, size, and attributes  
+- ➕ Add to cart, quantity selector, Buy Now button, wishlist, and image zoom  
+- 📱 Optimized for desktop and mobile shopping experience  
+
+- 🌐 [View Demo](https://creativewebui.com/flexi-post-grid/quick-view-popup/) – Preview the WooCommerce quick view popup.
+
+== 🎯 Ideal For ==
+
+- ✍️ **Blog Websites** – Display recent posts and featured articles in modern grid layouts.
+
+- 📰 **Online Magazines** – Organize large volumes of content with categorized grids.
+
+- 🏢 **Creative Agencies** – Showcase projects, portfolios, and team members.
+
+- 🛒 **WooCommerce Stores** – Present products in dynamic product grids.
+
+- 📚 **Content Publishers** – Manage and display large content libraries effectively.
 
 == Screenshots ==
 1. Settings — Manually include post types (Posts, Pages & CPTs) with one-click Save and quick Docs access.
@@ -188,6 +211,14 @@ Yes. Filtering and pagination are AJAX-powered for a smoother browsing experienc
 
 == Changelog ==
 
+= 1.3.0 =
+* Improved Elementor editor category loading for Include Categories and Exclude Categories fields.
+* Fixed category fields showing empty or outdated options after switching post types.
+* Improved category selection memory when switching between post types.
+* Fixed AJAX nonce recovery issue after WordPress logout/login session restore.
+* Improved grid reload stability in Elementor editor, frontend, and mobile views.
+* Minor JavaScript stability and compatibility improvements.
+
 = 1.2.0 =
 * Added Include Posts (IDs) option to show specific posts.
 * Added Exclude Posts (IDs) option to hide selected posts.
@@ -203,6 +234,9 @@ Yes. Filtering and pagination are AJAX-powered for a smoother browsing experienc
 * Initial release: Elementor grid widget with AJAX filters, pagination, overlays, animations, and custom fields.
 
 == Upgrade Notice ==
+
+= 1.3.0 =
+Improved Elementor editor category loading, post type switching behavior, and AJAX session recovery.
 
 = 1.2.0 =
 Added advanced query controls including Include / Exclude Post IDs and Post Offset.

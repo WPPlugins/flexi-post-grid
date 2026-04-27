@@ -21,10 +21,59 @@ if (!window.WPPostGrid.safeURL) {
   };
 }
 
+window.FPGAjaxRecovery = window.FPGAjaxRecovery || {};
+
+window.FPGAjaxRecovery.isNonceExpired = function (xhr) {
+  return xhr && String(xhr.responseText || '').trim() === '-1';
+};
+
+window.FPGAjaxRecovery.refreshNonce = function (callback) {
+  jQuery.ajax({
+    type: 'POST',
+    url: flexipostgridbuilder_params.ajax_url,
+    data: {
+      action: 'flexipostgridbuilder_refresh_nonce'
+    },
+    success: function (response) {
+      if (response && response.success && response.data && response.data.security) {
+        flexipostgridbuilder_params.security = response.data.security;
+
+        if (typeof callback === 'function') {
+          callback();
+        }
+      }
+    }
+  });
+};
+
+
 jQuery(window).on('elementor/frontend/init', function () {
   elementorFrontend.hooks.addAction('frontend/element_ready/blog_grid_filter.default', function ($scope) {
 
     jQuery(document).ready(function ($) {
+
+      // Handle expired WP session / nonce (Elementor safe)
+      function fpgHandleExpiredSession(xhr) {
+        const responseText = xhr && xhr.responseText ? String(xhr.responseText) : '';
+
+        if (
+          xhr.status === 401 ||
+          xhr.status === 403 ||
+          responseText === '-1' ||
+          responseText.indexOf('wp-login.php') !== -1 ||
+          responseText.indexOf('session has expired') !== -1
+        ) {
+          if (!window.fpgSessionReloading) {
+            window.fpgSessionReloading = true;
+            alert('Session expired. Editor will refresh.');
+            window.location.reload();
+          }
+          return true;
+        }
+
+        return false;
+      }
+
       $scope.find('.blog-grid-filter').each(function () {
 
         modifyGridStructure(); //Run on initial load
@@ -456,7 +505,15 @@ jQuery(window).on('elementor/frontend/init', function () {
             },
             error: function (xhr, status, error) {
               console.log("AJAX Error: ", xhr.responseText);
-              /* [SECURITY] escape generic error */
+
+              if (window.FPGAjaxRecovery.isNonceExpired(xhr)) {
+                window.FPGAjaxRecovery.refreshNonce(function () {
+                  loadPosts(category, page);
+                });
+
+                return;
+              }
+
               postsContainer.html('<p>' + WPPostGrid.escHTML('Error loading posts.') + '</p>');
               resetContainerHeight();
             }
@@ -514,7 +571,25 @@ jQuery(window).on('elementor/frontend/init', function () {
       });
     });
   });
+  if (typeof elementorFrontend !== 'undefined') {
 
+    elementorFrontend.hooks.addAction('frontend/element_ready/global', function ($scope) {
+
+      setTimeout(function () {
+        if (typeof autoLoadVisibleCategoryFields === 'function') {
+          autoLoadVisibleCategoryFields();
+        }
+      }, 1000);
+
+      setTimeout(function () {
+        if (typeof autoLoadVisibleCategoryFields === 'function') {
+          autoLoadVisibleCategoryFields();
+        }
+      }, 2000);
+
+    });
+
+  }
 });
 
 
@@ -585,37 +660,86 @@ function modifyGridStructure() {
 }
 
 jQuery(document).ready(function ($) {
-  let currentModel;
+  let currentModel = null;
+  let latestCategoryRequest = 0;
+  let fpgCategorySelectionMemory = {};
 
-  // Initialize the widget when it's opened in the editor
-  function initializeWidget(panel, model) {
-    if (model.get('widgetType') !== 'blog_grid_filter') return;
+  function normalizeCategoryValues(value) {
+    if (!value) return [];
 
-    currentModel = model;
+    if (Array.isArray(value)) {
+      return value.map(String).filter(Boolean);
+    }
 
-    const postTypeField = panel.$el.find('select[data-setting="post_type"]');
-    const includeField = panel.$el.find('select[data-setting="include_categories"]');
-    const excludeField = panel.$el.find('select[data-setting="exclude_categories"]');
-    const postType = model.get('settings').get('post_type');
+    if (typeof value === 'string') {
+      return value.split(',').map(function (item) {
+        return String(item).trim();
+      }).filter(Boolean);
+    }
 
-    // Populate initially
-    updateCategoryOptions(postType, includeField, excludeField, currentModel);
-
-    // On post type change
-    postTypeField.off('change.fpgPostType').on('change.fpgPostType', function () {
-      const newPostType = $(this).val();
-
-      // Clear UI immediately to avoid showing old options for a moment
-      includeField.empty();
-      excludeField.empty();
-
-      updateCategoryOptions(newPostType, includeField, excludeField, model);
-    });
-
+    return [];
   }
 
-  function updateCategoryOptions(postType, includeField, excludeField, model = null) {
+  function getCategoryMemoryKey(model, postType, fieldName) {
+    const widgetKey = model && model.cid ? model.cid : 'fpg-widget';
+    return widgetKey + ':' + postType + ':' + fieldName;
+  }
+
+  function getPanelCategoryFields() {
+    if (typeof elementor === 'undefined' || !elementor.getPanelView) {
+      return {};
+    }
+
+    const panel = elementor.getPanelView();
+
+    return {
+      postTypeField: panel.$el.find('select[data-setting="post_type"]'),
+      includeField: panel.$el.find('select[data-setting="include_categories"]'),
+      excludeField: panel.$el.find('select[data-setting="exclude_categories"]')
+    };
+  }
+
+  function clearCategoryFields(includeField, excludeField) {
+    includeField.empty().val(null).trigger('change.select2');
+    excludeField.empty().val(null).trigger('change.select2');
+  }
+
+  function updateCategoryOptions(postType, model = null) {
     if (!postType) return;
+
+    const requestId = ++latestCategoryRequest;
+    const fields = getPanelCategoryFields();
+
+    if (!fields.includeField || !fields.includeField.length || !fields.excludeField || !fields.excludeField.length) {
+      return;
+    }
+
+    const settings = model ? model.get('settings') : currentModel?.get('settings');
+
+    const uiInclude = normalizeCategoryValues(fields.includeField.val());
+    const uiExclude = normalizeCategoryValues(fields.excludeField.val());
+
+    const savedInclude = settings ? normalizeCategoryValues(settings.get('include_categories')) : [];
+    const savedExclude = settings ? normalizeCategoryValues(settings.get('exclude_categories')) : [];
+
+    const includeMemoryKey = getCategoryMemoryKey(model || currentModel, postType, 'include_categories');
+    const excludeMemoryKey = getCategoryMemoryKey(model || currentModel, postType, 'exclude_categories');
+
+    let selectedInclude = savedInclude.length ? savedInclude : uiInclude;
+    let selectedExclude = savedExclude.length ? savedExclude : uiExclude;
+
+    if (!selectedInclude.length && fpgCategorySelectionMemory[includeMemoryKey]) {
+      selectedInclude = fpgCategorySelectionMemory[includeMemoryKey];
+    }
+
+    if (!selectedExclude.length && fpgCategorySelectionMemory[excludeMemoryKey]) {
+      selectedExclude = fpgCategorySelectionMemory[excludeMemoryKey];
+    }
+
+    fields.includeField.attr('data-fpg-loading-post-type', postType);
+    fields.excludeField.attr('data-fpg-loading-post-type', postType);
+
+    clearCategoryFields(fields.includeField, fields.excludeField);
 
     $.ajax({
       type: 'POST',
@@ -626,43 +750,163 @@ jQuery(document).ready(function ($) {
         security: flexipostgridbuilder_params.security
       },
       success: function (response) {
-        if (response.success) {
-          // Save current selected values from model
-          const settings = model ? model.get('settings') : currentModel?.get('settings');
-          const selectedInclude = (settings?.get('include_categories') || []).map(String);
-          const selectedExclude = (settings?.get('exclude_categories') || []).map(String);
+        if (requestId !== latestCategoryRequest) {
+          return;
+        }
 
-          // Clear and rebuild <select> options
-          includeField.empty();
-          excludeField.empty();
+        const freshFields = getPanelCategoryFields();
 
+        if (!freshFields.includeField || !freshFields.includeField.length || !freshFields.excludeField || !freshFields.excludeField.length) {
+          return;
+        }
+
+        freshFields.includeField.empty();
+        freshFields.excludeField.empty();
+
+        if (response.success && response.data) {
           $.each(response.data, function (id, name) {
-            includeField.append($('<option>', { value: String(id), text: name }));
-            excludeField.append($('<option>', { value: String(id), text: name }));
+            freshFields.includeField.append($('<option>', {
+              value: String(id),
+              text: name
+            }));
+
+            freshFields.excludeField.append($('<option>', {
+              value: String(id),
+              text: name
+            }));
+          });
+        }
+
+        const availableIds = response.success && response.data
+          ? Object.keys(response.data).map(String)
+          : [];
+
+        const finalInclude = selectedInclude.filter(function (id) {
+          return availableIds.includes(id);
+        });
+
+        const finalExclude = selectedExclude.filter(function (id) {
+          return availableIds.includes(id);
+        });
+
+        fpgCategorySelectionMemory[includeMemoryKey] = finalInclude;
+        fpgCategorySelectionMemory[excludeMemoryKey] = finalExclude;
+
+        freshFields.includeField
+          .attr('data-fpg-loaded-post-type', postType)
+          .removeAttr('data-fpg-loading-post-type')
+          .val(finalInclude)
+          .trigger('change.select2')
+          .trigger('change');
+
+        freshFields.excludeField
+          .attr('data-fpg-loaded-post-type', postType)
+          .removeAttr('data-fpg-loading-post-type')
+          .val(finalExclude)
+          .trigger('change.select2')
+          .trigger('change');
+
+        if (settings) {
+          settings.set('include_categories', finalInclude);
+          settings.set('exclude_categories', finalExclude);
+        }
+      },
+      error: function (xhr) {
+        if (window.FPGAjaxRecovery.isNonceExpired(xhr)) {
+          window.FPGAjaxRecovery.refreshNonce(function () {
+            updateCategoryOptions(postType, model);
           });
 
-          // Restore selections ONLY if those terms still exist in new taxonomy
-          const availableIds = Object.keys(response.data).map(String);
-
-          const finalInclude = selectedInclude.filter(v => availableIds.includes(v));
-          const finalExclude = selectedExclude.filter(v => availableIds.includes(v));
-
-          // Update UI + elementor model (important)
-          includeField.val(finalInclude).trigger('change');
-          excludeField.val(finalExclude).trigger('change');
-
-          // If old values are not valid for new post type, wipe them from model
-          if (settings) {
-            settings.set('include_categories', finalInclude);
-            settings.set('exclude_categories', finalExclude);
-          }
+          return;
         }
-      }
 
+        console.log('Category AJAX Error:', xhr.responseText);
+      }
     });
   }
 
-  //Elementor hook for widget panel open
+  function refreshCurrentPostTypeCategories(delay = 150) {
+    setTimeout(function () {
+      if (!currentModel || currentModel.get('widgetType') !== 'blog_grid_filter') return;
+
+      const postType = currentModel.get('settings').get('post_type');
+
+      if (postType) {
+        updateCategoryOptions(postType, currentModel);
+      }
+    }, delay);
+  }
+
+  function initializeWidget(panel, model) {
+    if (model.get('widgetType') !== 'blog_grid_filter') return;
+
+    currentModel = model;
+
+    refreshCurrentPostTypeCategories(150);
+    refreshCurrentPostTypeCategories(500);
+    setTimeout(autoLoadVisibleCategoryFields, 800);
+    setTimeout(autoLoadVisibleCategoryFields, 1500);
+
+    model.get('settings').off('change:post_type.fpgCategories').on('change:post_type.fpgCategories', function (settingsModel, newPostType) {
+      updateCategoryOptions(newPostType, model);
+    });
+  }
+
+  $(document).off('change.fpgPostTypeAuto').on('change.fpgPostTypeAuto', 'select[data-setting="post_type"]', function () {
+    const newPostType = $(this).val();
+
+    if (currentModel && currentModel.get('widgetType') === 'blog_grid_filter') {
+      updateCategoryOptions(newPostType, currentModel);
+    }
+  });
+
+  function autoLoadVisibleCategoryFields() {
+    if (!currentModel || currentModel.get('widgetType') !== 'blog_grid_filter') return;
+
+    const postType = currentModel.get('settings').get('post_type');
+    if (!postType) return;
+
+    const fields = getPanelCategoryFields();
+
+    if (!fields.includeField || !fields.includeField.length || !fields.excludeField || !fields.excludeField.length) {
+      return;
+    }
+
+    const includeLoaded = fields.includeField.attr('data-fpg-loaded-post-type');
+    const excludeLoaded = fields.excludeField.attr('data-fpg-loaded-post-type');
+    const includeLoading = fields.includeField.attr('data-fpg-loading-post-type');
+    const excludeLoading = fields.excludeField.attr('data-fpg-loading-post-type');
+
+    if (includeLoaded === postType && excludeLoaded === postType) {
+      return;
+    }
+
+    if (includeLoading === postType || excludeLoading === postType) {
+      return;
+    }
+
+    updateCategoryOptions(postType, currentModel);
+  }
+
+  // When Elementor opens/rebuilds Content controls, auto-load current post type categories.
+  $(document).off('click.fpgContentSectionRefresh').on('click.fpgContentSectionRefresh', '.elementor-panel-heading, .elementor-control-section_content', function () {
+    setTimeout(autoLoadVisibleCategoryFields, 100);
+    setTimeout(autoLoadVisibleCategoryFields, 400);
+    setTimeout(autoLoadVisibleCategoryFields, 900);
+  });
+
+  // Watch Elementor panel DOM rebuilds and load categories when Include/Exclude fields appear.
+  if (typeof MutationObserver !== 'undefined') {
+    const fpgPanelObserver = new MutationObserver(function () {
+      setTimeout(autoLoadVisibleCategoryFields, 150);
+    });
+
+    fpgPanelObserver.observe(document.body, {
+      childList: true,
+      subtree: true
+    });
+  }
+
   if (typeof elementor !== 'undefined') {
     elementor.hooks.addAction('panel/open_editor/widget', initializeWidget);
   } else {
@@ -670,30 +914,6 @@ jQuery(document).ready(function ($) {
       elementor.hooks.addAction('panel/open_editor/widget', initializeWidget);
     });
   }
-
-  // Detect when any section gets the "e-open" class
-  function watchEOpenSections() {
-    if (!currentModel || currentModel.get('widgetType') !== 'blog_grid_filter') return;
-
-    const $openSections = $('.elementor-control-content_section.e-open');
-    $openSections.each(function () {
-      const $section = $(this);
-
-      if ($section.data('eopen-processed')) return;
-
-      $section.data('eopen-processed', true);
-
-      const postType = currentModel.get('settings').get('post_type');
-      const panel = elementor.getPanelView();
-      const includeField = panel.$el.find('[data-setting="include_categories"]');
-      const excludeField = panel.$el.find('[data-setting="exclude_categories"]');
-
-      updateCategoryOptions(postType, includeField, excludeField);
-    });
-  }
-
-  // Start persistent interval (runs until widget changes)
-  let persistentWatcher = setInterval(watchEOpenSections, 500);
 });
 
 (function($) {

@@ -195,9 +195,13 @@ function flexipostgridbuilder_load_posts() {
         'orderby'             => $sort_by,
     );
 
-    // Exclude posts
+    // Exclude posts - limit IDs to avoid heavy WP_Query NOT IN performance issue.
     if ( ! empty( $exclude_posts ) ) {
-        $args['post__not_in'] = $exclude_posts;
+        $exclude_posts = array_slice( array_unique( array_map( 'absint', $exclude_posts ) ), 0, 50 );
+
+        if ( ! empty( $exclude_posts ) ) {
+            $args['post__not_in'] = $exclude_posts; // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_post__not_in
+        }
     }
 
     // Include posts (Manual) — if set, ONLY these posts
@@ -213,25 +217,64 @@ function flexipostgridbuilder_load_posts() {
         $taxonomy = ''; // disables taxonomy filtering
     }
 
-    // Build tax_query once
+    // Build optimized tax_query only when taxonomy filters are actually used.
     $tax_query = array();
-    if ( $taxonomy ) {
+
+    if ( $taxonomy && taxonomy_exists( $taxonomy ) ) {
+
+        $include_categories = array_slice( array_unique( array_map( 'absint', $include_categories ) ), 0, 50 );
+        $exclude_categories = array_slice( array_unique( array_map( 'absint', $exclude_categories ) ), 0, 50 );
+        $category_ids       = array_slice( array_unique( array_map( 'absint', $category_ids ) ), 0, 50 );
+
         if ( ! empty( $include_categories ) ) {
-            $tax_query[] = array( 'taxonomy' => $taxonomy, 'field' => 'term_id', 'terms' => $include_categories, 'operator' => 'IN' );
+            $tax_query[] = array(
+                'taxonomy'         => $taxonomy,
+                'field'            => 'term_id',
+                'terms'            => $include_categories,
+                'operator'         => 'IN',
+                'include_children' => false,
+            );
         }
+
         if ( ! empty( $exclude_categories ) ) {
-            $tax_query[] = array( 'taxonomy' => $taxonomy, 'field' => 'term_id', 'terms' => $exclude_categories, 'operator' => 'NOT IN' );
+            $tax_query[] = array(
+                'taxonomy'         => $taxonomy,
+                'field'            => 'term_id',
+                'terms'            => $exclude_categories,
+                'operator'         => 'NOT IN',
+                'include_children' => false,
+            );
         }
+
         if ( 'all' !== $category ) {
-            $tax_query[] = array( 'taxonomy' => $taxonomy, 'field' => 'slug', 'terms' => $category );
+            $category_term = get_term_by( 'slug', $category, $taxonomy );
+
+            if ( $category_term && ! is_wp_error( $category_term ) ) {
+                $tax_query[] = array(
+                    'taxonomy'         => $taxonomy,
+                    'field'            => 'term_id',
+                    'terms'            => array( absint( $category_term->term_id ) ),
+                    'operator'         => 'IN',
+                    'include_children' => false,
+                );
+            }
         }
+
         if ( ! empty( $category_ids ) ) {
-            $tax_query[] = array( 'taxonomy' => $taxonomy, 'field' => 'term_id', 'terms' => $category_ids );
+            $tax_query[] = array(
+                'taxonomy'         => $taxonomy,
+                'field'            => 'term_id',
+                'terms'            => $category_ids,
+                'operator'         => 'IN',
+                'include_children' => false,
+            );
         }
     }
+
     if ( ! empty( $tax_query ) ) {
-        $args['tax_query'] = ( count( $tax_query ) > 1 ) ? array_merge( array( 'relation' => 'AND' ), $tax_query ) : $tax_query;
+        $args['tax_query'] = ( count( $tax_query ) > 1 ) ? array_merge( array( 'relation' => 'AND' ), $tax_query ) : $tax_query; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
     }
+
 
     // ✅ 1) If Include Posts is set, DO NOT disable taxonomy filtering.
     // ❌ REMOVE this from your code (it breaks category filter):
@@ -641,22 +684,25 @@ function flexipostgridbuilder_fetch_categories() {
         wp_die();
     }
 
-    // Determine taxonomy (prefer hierarchical like categories)
-    $taxonomy = 'category';
+    // Determine taxonomy (prefer hierarchical like categories).
+    $taxonomy = '';
 
     $tax_objects = get_object_taxonomies( $post_type, 'objects' );
+
     if ( ! empty( $tax_objects ) ) {
         foreach ( $tax_objects as $tax_obj ) {
-            if ( ! empty( $tax_obj->hierarchical ) ) {
+            if ( ! empty( $tax_obj->hierarchical ) && ! empty( $tax_obj->name ) && taxonomy_exists( $tax_obj->name ) ) {
                 $taxonomy = $tax_obj->name;
                 break;
             }
         }
     }
 
-    // If still empty or invalid, fallback safely
-    if ( empty( $taxonomy ) || ! taxonomy_exists( $taxonomy ) ) {
-        $taxonomy = 'category';
+    // If selected post type has no hierarchical taxonomy, return empty options.
+    // Example: pages usually do not have categories.
+    if ( empty( $taxonomy ) ) {
+        wp_send_json_success( array() );
+        wp_die();
     }
 
 
@@ -675,4 +721,16 @@ function flexipostgridbuilder_fetch_categories() {
 
     wp_send_json_success( $options );
     wp_die();
+}
+
+
+// Refresh AJAX nonce after login/session restore.
+add_action( 'wp_ajax_flexipostgridbuilder_refresh_nonce', 'flexipostgridbuilder_refresh_nonce' );
+
+function flexipostgridbuilder_refresh_nonce() {
+    wp_send_json_success(
+        array(
+            'security' => wp_create_nonce( 'flexipostgridbuilder_grid_nonce' ),
+        )
+    );
 }

@@ -3,7 +3,7 @@
  * Plugin Name: Flexi Post Grid
  * Plugin URI: https://creativewebui.com/flexi-post-grid/
  * Description: Create customizable post grids with advanced filtering, pagination, and Elementor integration. Includes preset grid styles so users can quickly design layouts without extra effort.
- * Version: 1.2.0
+ * Version: 1.3.0
  * Author: CreativeWebUI
  * Author URI: https://creativewebui.com
  * License: GPLv2 or later
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Constants
  * --------------------------------------------------------------------------- */
 if ( ! defined( 'FLEXIPOSTGRIDBUILDER_VERSION' ) ) {
-	define( 'FLEXIPOSTGRIDBUILDER_VERSION', '1.2.0' );
+	define( 'FLEXIPOSTGRIDBUILDER_VERSION', '1.3.0' );
 }
 
 /* -----------------------------------------------------------------------------
@@ -291,13 +291,15 @@ add_action( 'elementor/editor/after_enqueue_scripts', 'custom_elementor_widgets_
 add_action( 'admin_menu', 'flexipostgridbuilder_register_admin_pages' );
 function flexipostgridbuilder_register_admin_pages() {
 	// Parent (Settings) page.
+	$icon = 'data:image/svg+xml;base64,' . base64_encode(file_get_contents(plugin_dir_path(__FILE__) . 'assets/admin-icon.svg'));
 	add_menu_page(
 		__( 'Flexi Post Grid Settings', 'flexi-post-grid' ), // page title
 		'Flexi Post Grid',                                     // menu title
 		'manage_options',                                   // capability
 		'flexipostgridbuilder-settings',                       // parent slug
 		'flexipostgridbuilder_render_settings_page',           // callback
-		'dashicons-grid-view'
+		//'dashicons-grid-view'
+		$icon,
 	);
 
 	// Free: add an "Upgrade to Pro" submenu that opens external URL in a new tab.
