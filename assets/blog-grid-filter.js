@@ -80,6 +80,12 @@ jQuery(window).on('elementor/frontend/init', function () {
 
         const $this = $(this);
         const postsContainer = $this.find('.blog-posts-container');
+
+        // Apply center-last-row (after initial render)
+        setTimeout(function () {
+          centerFpgLastRow(postsContainer.get(0));
+        }, 100);
+
         const blogPosts = $this.find('.blog-post');
         const uniqueId = postsContainer.data('unique-id');
         const paginationContainer = $(`#pagination-${uniqueId}`);
@@ -337,8 +343,15 @@ jQuery(window).on('elementor/frontend/init', function () {
 
                 if (isAppend) {
                   postsContainer.append(html);
+
+                  // Apply center-last-row (after append)
+                  modifyGridStructure();
+                  centerFpgLastRow(postsContainer.get(0));
                 } else {
                   postsContainer.html(html);
+
+                  // Apply center-last-row (after append)
+                  centerFpgLastRow(postsContainer.get(0));
                   
                   // ---- FIXED INFINITE SCROLL (IO + SCROLL-BOTTOM, NO autoInfinite) ----
                   if (paginationMode === 'infinite' && showPaginationFlag) {
@@ -592,6 +605,66 @@ jQuery(window).on('elementor/frontend/init', function () {
   }
 });
 
+// =========================================================
+// Center Last Row Items
+// Centers incomplete last row items in CSS Grid when enabled
+// by Elementor control: data-center-last-row="yes"
+// =========================================================
+
+function centerFpgLastRow(container) {
+  if (!container) return;
+
+  const items = Array.from(container.querySelectorAll(':scope > .blog-post'));
+
+  container.style.gridTemplateColumns = '';
+
+  items.forEach(function (item) {
+    item.style.gridColumn = '';
+  });
+
+  if (container.getAttribute('data-center-last-row') !== 'yes') {
+    return;
+  }
+
+  if (
+    container.getAttribute('data-slider-enable') === '1' ||
+    container.getAttribute('data-slider-enable') === 'yes'
+  ) {
+    return;
+  }
+
+  if (!items.length) return;
+
+  const style = window.getComputedStyle(container);
+  const columns = style.gridTemplateColumns.split(' ').filter(Boolean).length;
+
+  if (!columns || columns <= 1) return;
+
+  const total = items.length;
+  const lastRowItems = total % columns;
+
+  if (lastRowItems === 0) return;
+
+  container.style.gridTemplateColumns = `repeat(${columns * 2}, minmax(0, 1fr))`;
+
+  items.forEach(function (item) {
+    item.style.gridColumn = 'span 2';
+  });
+
+  const startColumn = columns - lastRowItems + 1;
+  items[total - lastRowItems].style.gridColumn = `${startColumn} / span 2`;
+}
+
+// Apply center-last-row (on resize)
+jQuery(window).on('resize.fpgCenterLastRow', function () {
+  document.querySelectorAll('.blog-posts-container').forEach(function (container) {
+    centerFpgLastRow(container);
+  });
+});
+
+/* =========================================================
+ * modifyGridStructure 
+ * ========================================================= */
 
 function modifyGridStructure() {
   document.querySelectorAll(".blog-posts-container").forEach(function (container) {

@@ -124,8 +124,6 @@ $this->start_controls_section(
 );
 
 
-
-
 // Image Resolution Setting
 $this->add_control(
     'image_resolution',
@@ -165,7 +163,8 @@ $this->add_control(
 $this->add_responsive_control(
     'image_width',
     [
-        'label'      => __('Image Width', 'flexi-post-grid'),
+        'label' => __('Thumbnail Outer Width', 'flexi-post-grid'),
+        'description' => __('Controls the width of the outer thumbnail container.', 'flexi-post-grid'),
         'type'       => \Elementor\Controls_Manager::SLIDER,
         'size_units' => ['px', '%', 'em', 'vw'],
         'selectors'  => [
@@ -177,6 +176,52 @@ $this->add_responsive_control(
                 'news-grid-layout-2',
                 'news-grid-layout-4',
                 'news-grid-layout-5',
+                'team-member-layout',
+            ],
+        ],
+    ]
+);
+
+$this->add_responsive_control(
+    'image_height',
+    [
+        'label' => __('Thumbnail Outer Height', 'flexi-post-grid'),
+        'description' => __('Sets fixed height for the outer thumbnail. May override ratio height.', 'flexi-post-grid'),
+        'type'       => \Elementor\Controls_Manager::SLIDER,
+        'size_units' => ['px', '%', 'em', 'vw'],
+        'selectors'  => [
+            '{{WRAPPER}} .post-thumbnail' => 'height: {{SIZE}}{{UNIT}};',
+        ],
+        'condition' => [
+            'grid_style' => [
+                'grid-layout',
+                'list-layout',
+            ],
+        ],
+    ]
+);
+
+$this->add_responsive_control(
+    'image_wrapper_height',
+    [
+        'label' => __('Thumbnail Ratio Height', 'flexi-post-grid'),
+        'description' => __('Controls image aspect ratio using padding. Example: 100% = square, 56.25% = 16:9.', 'flexi-post-grid'),
+        'type'       => \Elementor\Controls_Manager::SLIDER,
+        'size_units' => ['px', '%', 'em', 'vh'],
+        'selectors'  => [
+            '{{WRAPPER}} .post-thumbnail a' => 'padding-top: {{SIZE}}{{UNIT}};',
+        ],
+        'condition' => [
+            'grid_style' => [
+                'grid-layout',
+                'list-view',
+                'news-grid-layout',
+                'news-grid-layout-2',
+                'news-grid-layout-3',
+                'news-grid-layout-4',
+                'news-grid-layout-5',
+                'team-member-layout',
+                'product-grid-layout',
             ],
         ],
     ]
@@ -194,6 +239,72 @@ $this->add_responsive_control(
     ]
 );
 
+
+/* ================================
+ * MARGIN AUTO (ONLY FOR RELATIVE + ABSOLUTE)
+ * ================================ */
+
+$this->add_control(
+    'post_thumbnail_margin_top_auto',
+    [
+        'label' => __('Top Margin Auto', 'flexi-post-grid'),
+        'type' => Controls_Manager::SWITCHER,
+        'return_value' => 'auto',
+        'selectors' => [
+            '{{WRAPPER}} .post-thumbnail' => 'margin-top: {{VALUE}} !important;',
+        ],
+        'condition' => [
+            'post_thumbnail_position_type' => ['relative', 'absolute'],
+        ],
+    ]
+);
+
+$this->add_control(
+    'post_thumbnail_margin_right_auto',
+    [
+        'label' => __('Right Margin Auto', 'flexi-post-grid'),
+        'type' => Controls_Manager::SWITCHER,
+        'return_value' => 'auto',
+        'selectors' => [
+            '{{WRAPPER}} .post-thumbnail' => 'margin-right: {{VALUE}} !important;',
+        ],
+        'condition' => [
+            'post_thumbnail_position_type' => ['relative', 'absolute'],
+        ],
+    ]
+);
+
+$this->add_control(
+    'post_thumbnail_margin_bottom_auto',
+    [
+        'label' => __('Bottom Margin Auto', 'flexi-post-grid'),
+        'type' => Controls_Manager::SWITCHER,
+        'return_value' => 'auto',
+        'selectors' => [
+            '{{WRAPPER}} .post-thumbnail' => 'margin-bottom: {{VALUE}} !important;',
+        ],
+        'condition' => [
+            'post_thumbnail_position_type' => ['relative', 'absolute'],
+        ],
+    ]
+);
+
+$this->add_control(
+    'post_thumbnail_margin_left_auto',
+    [
+        'label' => __('Left Margin Auto', 'flexi-post-grid'),
+        'type' => Controls_Manager::SWITCHER,
+        'return_value' => 'auto',
+        'selectors' => [
+            '{{WRAPPER}} .post-thumbnail' => 'margin-left: {{VALUE}} !important;',
+        ],
+        'condition' => [
+            'post_thumbnail_position_type' => ['relative', 'absolute'],
+        ],
+    ]
+);
+
+
 $this->add_responsive_control(
     'image_padding',
     [
@@ -209,29 +320,6 @@ $this->add_responsive_control(
     ]
 );
 
-
-$this->add_responsive_control(
-    'image_wrapper_height',
-    [
-        'label'      => __('Image Wrapper Height', 'flexi-post-grid'),
-        'type'       => \Elementor\Controls_Manager::SLIDER,
-        'size_units' => ['px', '%', 'em', 'vh'],
-        'selectors'  => [
-            '{{WRAPPER}} .post-thumbnail a' => 'padding-top: {{SIZE}}{{UNIT}};',
-        ],
-        'condition' => [
-            'grid_style' => [
-                'grid-layout',
-                'list-view',
-                'news-grid-layout',
-                'news-grid-layout-2',
-                'news-grid-layout-3',
-                'news-grid-layout-4',
-                'news-grid-layout-5',
-            ],
-        ],
-    ]
-);
 
 $this->add_control(
     'image_object_fit',
@@ -255,7 +343,7 @@ $this->add_control(
 $this->add_control(
     'image_vertical_align',
     [
-        'label' => esc_html__('Vertical Align (Flexi Post Grid)', 'flexi-post-grid'),
+        'label' => esc_html__('Vertical Align (Flexi Post Grid Pro)', 'flexi-post-grid'),
         'type' => \Elementor\Controls_Manager::CHOOSE,
         'options' => [
             'top' => [
@@ -272,10 +360,30 @@ $this->add_control(
             ],
         ],
         'default' => 'center',
-        'toggle' => false,
+        'toggle' => true,
         'selectors' => [
             '{{WRAPPER}} .post-thumbnail a img' => 'object-position: 50% {{VALUE}};',
         ],
+    ]
+);
+
+$this->add_control(
+    'post_thumbnail_bg_color',
+    [
+        'label'     => __('Thumbnail Background', 'flexi-post-grid'),
+        'type'      => Controls_Manager::COLOR,
+        'default'   => '',
+        'selectors' => [
+            '{{WRAPPER}} .post-thumbnail' => 'background-color: {{VALUE}};',
+        ],
+    ]
+);
+
+$this->add_group_control(
+    Group_Control_Border::get_type(),
+    [
+        'name'     => 'image_border',
+        'selector' => '{{WRAPPER}} .post-thumbnail',
     ]
 );
 
@@ -287,16 +395,9 @@ $this->add_responsive_control(
         'size_units' => ['px', '%', 'em'],
         'selectors' => [
             '{{WRAPPER}} .post-thumbnail' => 'border-radius: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
-            '{{WRAPPER}} .post-thumbnail img' => 'border-radius: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+            '{{WRAPPER}} .post-thumbnail a' => 'border-radius: calc({{TOP}}{{UNIT}} / 1.5) calc({{RIGHT}}{{UNIT}} / 1.5) calc({{BOTTOM}}{{UNIT}} / 1.5) calc({{LEFT}}{{UNIT}} / 1.5);',
+            //'{{WRAPPER}} .post-thumbnail a' => 'border-radius: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
         ],
-    ]
-);
-
-$this->add_group_control(
-    Group_Control_Border::get_type(),
-    [
-        'name'     => 'image_border',
-        'selector' => '{{WRAPPER}} .post-thumbnail',
     ]
 );
 
@@ -312,22 +413,124 @@ $this->add_responsive_control(
     ]
 );
 
-// $this->add_responsive_control(
-//     'image_width_cal',
-//     [
-//         'label'       => __('Image Calculating Width (with margin)', 'flexi-post-grid'),
-//         'type'        => \Elementor\Controls_Manager::TEXT,
-//         'placeholder' => 'e.g. calc(100% - 20px)',
-//         'default'     => 'calc(100% - 20px)',
-//         'selectors'   => [
-//             '{{WRAPPER}} .post-thumbnail' => 'width: {{VALUE}};',
-//         ],
-//         'style_transfer' => true, // Optionally add this to ensure styles transfer to the control container
-//         'label_block'  => true, // Ensures the label occupies its own row
-//         'input_type'   => 'text', // Defines the input type as text
-//         'width'        => '100%', // This makes the text input field full width
-//     ]
-// );
+/* ================================
+ * Post Thumbnail Position Controls
+ * ================================ */
+
+$this->add_control(
+    'post_thumbnail_position_type',
+    [
+        'label' => __('Thumbnail Position Type', 'flexi-post-grid'),
+        'type' => Controls_Manager::SELECT,
+        'options' => [
+            '' => __('None', 'flexi-post-grid'),
+            'relative' => __('Relative', 'flexi-post-grid'),
+            'absolute' => __('Absolute', 'flexi-post-grid'),
+        ],
+        'default' => '',
+        'selectors' => [
+            '{{WRAPPER}} .post-thumbnail' => 'position: {{VALUE}};',
+        ],
+    ]
+);
+
+/* ================================
+ * OFFSETS (ONLY FOR ABSOLUTE)
+ * ================================ */
+
+$this->add_responsive_control(
+    'post_thumbnail_top',
+    [
+        'label' => __('Top', 'flexi-post-grid'),
+        'type' => Controls_Manager::SLIDER,
+        'size_units' => ['px', '%'],
+        'range' => [
+            'px' => ['min' => -500, 'max' => 500],
+            '%' => ['min' => -100, 'max' => 100],
+        ],
+        'selectors' => [
+            '{{WRAPPER}} .post-thumbnail' => 'top: {{SIZE}}{{UNIT}};',
+        ],
+        'condition' => [
+            'post_thumbnail_position_type' => 'absolute',
+        ],
+    ]
+);
+
+$this->add_responsive_control(
+    'post_thumbnail_left',
+    [
+        'label' => __('Left', 'flexi-post-grid'),
+        'type' => Controls_Manager::SLIDER,
+        'size_units' => ['px', '%'],
+        'range' => [
+            'px' => ['min' => -500, 'max' => 500],
+            '%' => ['min' => -100, 'max' => 100],
+        ],
+        'selectors' => [
+            '{{WRAPPER}} .post-thumbnail' => 'left: {{SIZE}}{{UNIT}};',
+        ],
+        'condition' => [
+            'post_thumbnail_position_type' => 'absolute',
+        ],
+    ]
+);
+
+$this->add_responsive_control(
+    'post_thumbnail_right',
+    [
+        'label' => __('Right', 'flexi-post-grid'),
+        'type' => Controls_Manager::SLIDER,
+        'size_units' => ['px', '%'],
+        'range' => [
+            'px' => ['min' => -500, 'max' => 500],
+            '%' => ['min' => -100, 'max' => 100],
+        ],
+        'selectors' => [
+            '{{WRAPPER}} .post-thumbnail' => 'right: {{SIZE}}{{UNIT}};',
+        ],
+        'condition' => [
+            'post_thumbnail_position_type' => 'absolute',
+        ],
+    ]
+);
+
+$this->add_responsive_control(
+    'post_thumbnail_bottom',
+    [
+        'label' => __('Bottom', 'flexi-post-grid'),
+        'type' => Controls_Manager::SLIDER,
+        'size_units' => ['px', '%'],
+        'range' => [
+            'px' => ['min' => -500, 'max' => 500],
+            '%' => ['min' => -100, 'max' => 100],
+        ],
+        'selectors' => [
+            '{{WRAPPER}} .post-thumbnail' => 'bottom: {{SIZE}}{{UNIT}};',
+        ],
+        'condition' => [
+            'post_thumbnail_position_type' => 'absolute',
+        ],
+    ]
+);
+
+/* ================================
+ * Z-INDEX (ONLY FOR RELATIVE + ABSOLUTE)
+ * ================================ */
+
+$this->add_control(
+    'post_thumbnail_z_index',
+    [
+        'label' => __('Z-Index', 'flexi-post-grid'),
+        'type' => Controls_Manager::NUMBER,
+        'selectors' => [
+            '{{WRAPPER}} .post-thumbnail' => 'z-index: {{VALUE}};',
+        ],
+        'condition' => [
+            'post_thumbnail_position_type' => ['relative', 'absolute'],
+        ],
+    ]
+);
 
 
 
@@ -347,7 +550,7 @@ $this->add_control(
     [
         'label' => esc_html__('Horizontal Alignment', 'flexi-post-grid'),
         'type' => \Elementor\Controls_Manager::CHOOSE,
-        'toggle' => false,
+        'toggle' => true,
         'default' => 'center',
         'options' => [
             'flex-start' => [
@@ -447,7 +650,7 @@ $this->add_control(
     [
         'label' => esc_html__('Horizontal Alignment', 'flexi-post-grid'),
         'type' => \Elementor\Controls_Manager::CHOOSE,
-        'toggle' => false,
+        'toggle' => true,
         'default' => 'flex-start',
         'options' => [
             'flex-start' => [
@@ -553,7 +756,7 @@ $this->add_control(
     [
         'label' => esc_html__('Flex Direction', 'flexi-post-grid'),
         'type' => \Elementor\Controls_Manager::CHOOSE,
-        'toggle' => false,
+        'toggle' => true,
         'default' => 'column',
         'options' => [
             'row' => [
@@ -586,7 +789,7 @@ $this->add_control(
     [
         'label' => esc_html__('Vertical Alignment', 'flexi-post-grid'),
         'type' => \Elementor\Controls_Manager::CHOOSE,
-        'toggle' => false,
+        'toggle' => true,
         'default' => '',
         'options' => [
             'flex-start' => [
@@ -647,6 +850,34 @@ foreach (['top', 'right', 'bottom', 'left'] as $pos) {
         ]
     );
 }
+
+$this->add_control(
+    'grid_text_wrapper_z_index',
+    [
+        'label' => __( 'Z Index', 'flexi-post-grid' ),
+        'type' => Controls_Manager::NUMBER,
+        'min' => -100,
+        'max' => 9999,
+        'step' => 1,
+        'default' => 1,
+        'selectors' => [
+            '{{WRAPPER}} .news-grid-content' => 'z-index: {{VALUE}};',
+        ],
+        'condition' => [
+            'grid_text_wrapper_position!' => '',
+        ],
+    ]
+);
+
+// Box Shadow
+$this->add_group_control(
+    Group_Control_Box_Shadow::get_type(),   
+    [
+        'name'     => 'grid_text_wrapper_box_shadow',
+        'label'    => __('Box Shadow', 'flexi-post-grid'),
+        'selector' => '{{WRAPPER}} .news-grid-content',
+    ]
+);
 
 // Box Shadow
 $this->add_group_control(
@@ -745,7 +976,7 @@ $this->add_responsive_control(
 $this->add_responsive_control(
     'button_justify_content',
     [
-        'label' => __('Button Text Alignment', 'flexi-post-grid'),
+        'label' => __('Button Alignment', 'flexi-post-grid'),
         'type' => \Elementor\Controls_Manager::CHOOSE,
         'options' => [
             'flex-start' => [
@@ -766,12 +997,18 @@ $this->add_responsive_control(
             ],
         ],
         'default' => 'center',
+        'selectors_dictionary' => [
+            'flex-start' => 'justify-content: flex-start; text-align: left;',
+            'center' => 'justify-content: center; text-align: center;',
+            'flex-end' => 'justify-content: flex-end; text-align: right;',
+            'space-between' => 'justify-content: space-between;',
+        ],
         'selectors' => [
-            '{{WRAPPER}} .read-more' => 'justify-content: {{VALUE}};',
+            '{{WRAPPER}} .read-more' => '{{VALUE}}',
+            '{{WRAPPER}} .read-more .read-more-text' => '{{VALUE}}',
         ],
     ]
 );
-
 // Button Width
 $this->add_responsive_control(
     'button_width',

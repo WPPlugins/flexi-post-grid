@@ -192,6 +192,19 @@ $this->add_control(
     ]
 );
 
+$this->add_control(
+    'center_last_row',
+    [
+        'label'        => esc_html__( 'Center Last Row', 'flexi-post-grid' ),
+        'type'         => \Elementor\Controls_Manager::SWITCHER,
+        'label_on'     => esc_html__( 'Yes', 'flexi-post-grid' ),
+        'label_off'    => esc_html__( 'No', 'flexi-post-grid' ),
+        'return_value' => 'yes',
+        'default'      => '',
+        'description'  => esc_html__( 'Horizontally center incomplete last row items in the grid.', 'flexi-post-grid' ),
+    ]
+);
+
 $this->end_controls_section();
 
 $this->start_controls_section('grid_html_elements_setting', [

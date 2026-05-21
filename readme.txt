@@ -2,9 +2,9 @@
 Contributors: creativewebui
 Tags: post grid, quick view popup, blog grid, post slider, product grid
 Requires at least: 5.6
-Tested up to: 6.9.4
+Tested up to: 7.0.1
 Requires PHP: 7.4
-Stable tag: 1.3.0
+Stable tag: 1.3.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -211,6 +211,17 @@ Yes. Filtering and pagination are AJAX-powered for a smoother browsing experienc
 
 == Changelog ==
 
+= 1.3.1 =
+* Added Center Last Row option for grids to automatically align incomplete last row items.
+* Fixed thumbnail image cache refresh issue for updated featured images and dynamic grid thumbnails.
+* Improved thumbnail image styling controls with enhanced alignment and sizing options.
+* Added thumbnail background, positioning, margin auto, and z-index controls.
+* Improved Grid Text Wrapper styling controls and alignment behavior.
+* Enhanced button alignment controls for better Elementor editor consistency.
+* Improved responsive layout handling for grid content and thumbnails.
+* UI/UX improvements for Elementor style controls.
+* Minor bug fixes and performance improvements.
+
 = 1.3.0 =
 * Improved Elementor editor category loading for Include Categories and Exclude Categories fields.
 * Fixed category fields showing empty or outdated options after switching post types.
@@ -234,6 +245,9 @@ Yes. Filtering and pagination are AJAX-powered for a smoother browsing experienc
 * Initial release: Elementor grid widget with AJAX filters, pagination, overlays, animations, and custom fields.
 
 == Upgrade Notice ==
+
+= 1.3.1 =
+Added Center Last Row alignment option, improved thumbnail styling controls, and fixed dynamic thumbnail cache refresh issues.
 
 = 1.3.0 =
 Improved Elementor editor category loading, post type switching behavior, and AJAX session recovery.

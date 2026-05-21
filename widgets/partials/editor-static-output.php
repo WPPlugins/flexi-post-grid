@@ -72,6 +72,8 @@ echo '<div id="' . esc_attr( $unique_id ) . '" class="blog-posts-container ' . e
         data-show-filter="' . esc_attr( isset( $settings['show_filter'] ) ? $settings['show_filter'] : '' ) . '"
         data-show-image="' . esc_attr( isset( $settings['show_image'] ) ? $settings['show_image'] : ( isset( $settings['show_image_hidden'] ) ? $settings['show_image_hidden'] : 'yes' ) ) . '"
         data-gutter="' . esc_attr( $user_gutter ) . '"
+        data-center-last-row="' . esc_attr( $settings['center_last_row'] ?? '' ) . '"
+        
         data-show-read-more="' . esc_attr( isset( $settings['show_read_more_button'] ) ? $settings['show_read_more_button'] : '' ) . '"
         data-read-more-text="' . esc_attr( isset( $settings['read_more_button_text'] ) ? $settings['read_more_button_text'] : '' ) . '"
         data-show-read-more-icon="' . esc_attr( isset( $settings['show_read_more_icon'] ) ? $settings['show_read_more_icon'] : '' ) . '"

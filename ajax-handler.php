@@ -420,7 +420,11 @@ function flexipostgridbuilder_load_posts() {
                             if ( ! empty( $uploads['path'] ) && ! file_exists( $uploads['path'] ) ) {
                                 wp_mkdir_p( $uploads['path'] );
                             }
-                            $dest_name = 'wppostgrid-' . (int) $post_id . '-' . $w . 'x' . $h . '.jpg';
+                            $thumbnail_modified = get_post_modified_time( 'U', true, $post_id );
+                            $dest_name = 'wppostgrid-' . 
+                                (int) $post_id . '-' . 
+                                $w . 'x' . $h . '-' . 
+                                $thumbnail_modified . '.jpg';
                             $dest_path = trailingslashit( $uploads['path'] ) . $dest_name;
                             $dest_url  = trailingslashit( $uploads['url'] )  . $dest_name;
 
@@ -733,4 +737,29 @@ function flexipostgridbuilder_refresh_nonce() {
             'security' => wp_create_nonce( 'flexipostgridbuilder_grid_nonce' ),
         )
     );
+}
+
+/**
+ * Clear thumbnail cache when featured image updates
+ */
+add_action( 'set_post_thumbnail', 'flexipostgridbuilder_clear_thumbnail_cache', 10, 2 );
+add_action( 'delete_post_thumbnail', 'flexipostgridbuilder_clear_thumbnail_cache', 10, 1 );
+add_action( 'save_post', 'flexipostgridbuilder_clear_thumbnail_cache', 20, 1 );
+
+function flexipostgridbuilder_clear_thumbnail_cache( $post_id ) {
+
+    if ( ! $post_id ) {
+        return;
+    }
+
+    // Clear WordPress post cache
+    clean_post_cache( $post_id );
+
+    // Clear object cache
+    wp_cache_delete( $post_id, 'post_meta' );
+
+    // Optional: clear full object cache systems
+    if ( function_exists( 'wp_cache_flush' ) ) {
+        wp_cache_flush();
+    }
 }
