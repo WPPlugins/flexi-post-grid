@@ -160,14 +160,6 @@ if ( $query->have_posts() ) {
     echo '<p>' . esc_html__( 'No posts found.', 'flexi-post-grid' ) . '</p>';
 }
 echo '</div>'; // Close container
-
-// Static pagination placeholder for editor
-echo '<div id="pagination-' . esc_attr( $unique_id ) . '" class="pagination1">
-        <ul class="pagination">
-            <li class="prev disabled" data-page="prev">' . esc_html__( 'Prev', 'flexi-post-grid' ) . '</li>
-            <li class="next" data-page="next">' . esc_html__( 'Next', 'flexi-post-grid' ) . '</li>
-        </ul>
-    </div>';
 ?>
 
 <?php if ( $__show_pagination && 'load_more' === $__pagination_mode ) : ?>

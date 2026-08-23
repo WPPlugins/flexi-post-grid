@@ -92,8 +92,21 @@ jQuery(window).on('elementor/frontend/init', function () {
         const filterContainer = $this.find(`.category-filter`);
         const paginationMode = (postsContainer.data('pagination-mode') || 'pagination'); // 'pagination' | 'load_more' | 'infinite'
         const showPaginationFlag = (postsContainer.data('show-pagination') === 'yes');
+        const isElementorEditor = !!(
+          (typeof elementorFrontend !== 'undefined' && typeof elementorFrontend.isEditMode === 'function' && elementorFrontend.isEditMode()) ||
+          (typeof elementor !== 'undefined' && (elementor.editMode || (typeof elementor.isEditMode === 'function' && elementor.isEditMode())))
+        );
         let lastLoadedPage = 1; // track page for load more / infinite
         let io = null;          // IntersectionObserver ref
+        let infiniteTriggerNextPage = null;
+        let currentAjaxRequest = null;
+        let isGridLoading = false;
+        let isAppendLoading = false;
+        let requestSerial = 0;
+        let infiniteRetryCount = 0;
+        let infiniteRetryTimer = null;
+        const seenPostIds = new Set();
+        const randomSeed = Math.floor(Math.random() * 2147483646) + 1;
 
 
         function setContainerHeight() {
@@ -109,10 +122,39 @@ jQuery(window).on('elementor/frontend/init', function () {
           const effectiveMode = showPaginationFlag ? paginationMode : 'none';
           const isAppend = (effectiveMode !== 'pagination' && effectiveMode !== 'none' && page > 1);
           const nextPage = page;
-          // Prevent loading in Elementor editor preview mode
+
+          // Static editor preview does not need the AJAX loading state.
           if (typeof elementor !== 'undefined' && elementor.editMode) {
+            $this.removeClass('loading');
             return;
           }
+
+          if (isAppend && (isGridLoading || isAppendLoading)) return;
+
+          if (!isAppend && currentAjaxRequest && currentAjaxRequest.readyState !== 4) {
+            currentAjaxRequest.abort();
+          }
+
+          if (!isAppend) {
+            if (io) { io.disconnect(); io = null; }
+            $(window).off('scroll.fpgBottom-' + uniqueId);
+            infiniteTriggerNextPage = null;
+            isAppendLoading = false;
+            infiniteRetryCount = 0;
+            seenPostIds.clear();
+
+            if (infiniteRetryTimer) {
+              clearTimeout(infiniteRetryTimer);
+              infiniteRetryTimer = null;
+            }
+          }
+
+          isGridLoading = true;
+          if (isAppend) isAppendLoading = true;
+
+          requestSerial++;
+          const thisRequestSerial = requestSerial;
+
           let postType = postsContainer.data('post-type');
           let gridStyle = postsContainer.data('grid-style'); // Get Grid Style
           let columns = postsContainer.data('columns'); // Get column data
@@ -153,9 +195,11 @@ jQuery(window).on('elementor/frontend/init', function () {
             $this.addClass('loading');
             postsContainer.html('');
             paginationContainer.html('');
+          } else if (!$this.find('.fpg-loader-bottom').length) {
+            postsContainer.after('<div class="fpg-loader-bottom"><div class="fpg-spinner"></div></div>');
           }
 
-          $.ajax({
+          currentAjaxRequest = $.ajax({
             url: flexipostgridbuilder_params.ajax_url,
             type: 'POST',
             dataType: 'json',
@@ -166,6 +210,7 @@ jQuery(window).on('elementor/frontend/init', function () {
               paged: page,
               post_order: postOrder,
               sort_by: sortBy, //Added sorting option
+              random_seed: randomSeed,
               unique_id: uniqueId,
               posts_per_page: postsContainer.data('posts-per-page'),
               grid_style: gridStyle, // Send Grid Style in AJAX
@@ -206,6 +251,9 @@ jQuery(window).on('elementor/frontend/init', function () {
             },
             success: function (response) {
 
+              if (thisRequestSerial !== requestSerial || !response || response.unique_id !== uniqueId) return;
+              infiniteRetryCount = 0;
+
               // (We still keep this guard, though we rebuild HTML below)
               if (response.unique_id === uniqueId) {
                 postsContainer.removeClass('loading');
@@ -225,11 +273,26 @@ jQuery(window).on('elementor/frontend/init', function () {
 
               if (response.error) {
                 /* [SECURITY] Escape error text before inserting */
-                postsContainer.html('<p>' + WPPostGrid.escHTML(String(response.error)) + '</p>');
+                if (isAppend) {
+                  if (io) { io.disconnect(); io = null; }
+                  infiniteTriggerNextPage = null;
+                  $this.find('.fpg-infinite-sentinel').remove();
+                  $this.find('.fpg-loader-bottom').remove();
+                  $(window).off('scroll.fpgBottom-' + uniqueId);
+                } else {
+                  postsContainer.html('<p>' + WPPostGrid.escHTML(String(response.error)) + '</p>');
+                }
+
+                $this.removeClass('loading');
+                resetContainerHeight();
               } else {
                 let html = '';
                 if (Array.isArray(response.posts)) {
                   response.posts.forEach(post => {
+
+                    const postId = Math.max(0, parseInt(post.id, 10) || 0);
+                    if (isAppend && postId && seenPostIds.has(postId)) return;
+                    if (postId) seenPostIds.add(postId);
 
                     // [SECURITY] sanitize frequently used values
                     const href = WPPostGrid.safeURL(post.link || '#');
@@ -353,73 +416,56 @@ jQuery(window).on('elementor/frontend/init', function () {
                   // Apply center-last-row (after append)
                   centerFpgLastRow(postsContainer.get(0));
                   
-                  // ---- FIXED INFINITE SCROLL (IO + SCROLL-BOTTOM, NO autoInfinite) ----
-                  if (paginationMode === 'infinite' && showPaginationFlag) {
+                  // Infinite scroll runs on the frontend, not inside Elementor editor.
+                  if (!isElementorEditor && paginationMode === 'infinite' && showPaginationFlag) {
 
-                    // ensure sentinel exists
                     if (!$this.find('.fpg-infinite-sentinel').length) {
                       postsContainer.after('<div class="fpg-infinite-sentinel"></div>');
                     }
 
-                    // reset previous observer for this grid
                     if (io) { io.disconnect(); io = null; }
 
-                    let isLoadingMore = false;
-
-                    // helper: load next page safely
-                    const triggerNextPage = () => {
+                    infiniteTriggerNextPage = function () {
                       const totalPages = parseInt(postsContainer.data('total-pages') || 1, 10);
-                      const nextPage = lastLoadedPage + 1;
+                      const nextPg = lastLoadedPage + 1;
 
-                      if (isLoadingMore) return;
-                      if (nextPage > totalPages) return;
+                      if (isGridLoading || isAppendLoading || nextPg > totalPages) return;
 
-                      isLoadingMore = true;
-
-                      const category = filterContainer.find('li.active').data('category') || 'all';
-                      loadPosts(category, nextPage);
-
-                      // small delay lock to avoid double-fire
-                      setTimeout(() => { isLoadingMore = false; }, 500);
+                      const activeCategory = filterContainer.find('li.active').data('category') || 'all';
+                      loadPosts(activeCategory, nextPg);
                     };
 
-                    // IntersectionObserver → when sentinel enters viewport
-                    setTimeout(() => {
+                    setTimeout(function () {
                       const $sentinel = $this.find('.fpg-infinite-sentinel');
                       if (!$sentinel.length || !('IntersectionObserver' in window)) return;
 
-                      io = new IntersectionObserver((entries) => {
-                        entries.forEach(entry => {
+                      io = new IntersectionObserver(function (entries) {
+                        entries.forEach(function (entry) {
+                          if (!entry.isIntersecting || !infiniteTriggerNextPage) return;
 
-                          // grid itself must be visible
                           const rect = postsContainer[0].getBoundingClientRect();
                           const gridVisible = rect.top < window.innerHeight && rect.bottom > 0;
-                          if (!gridVisible) return;
 
-                          if (entry.isIntersecting) {
-                            triggerNextPage();
-                          }
+                          if (gridVisible) infiniteTriggerNextPage();
                         });
                       }, {
                         root: null,
-                        rootMargin: '10px',   // start loading a bit before bottom
+                        rootMargin: '300px 0px',
                         threshold: 0.01
                       });
 
                       io.observe($sentinel[0]);
-                    }, 150);
+                    }, 100);
 
-                    // Fallback: when scrollbar hits bottom of page (like Pexels)
                     $(window)
                       .off('scroll.fpgBottom-' + uniqueId)
                       .on('scroll.fpgBottom-' + uniqueId, function () {
+                        const sentinel = $this.find('.fpg-infinite-sentinel').get(0);
+                        if (!sentinel || !infiniteTriggerNextPage) return;
 
-                        const scrollBottom = window.innerHeight + window.scrollY;
-                        const pageBottom   = document.body.offsetHeight - 120;
+                        const sentinelRect = sentinel.getBoundingClientRect();
 
-                        if (scrollBottom >= pageBottom) {
-                          triggerNextPage();
-                        }
+                        if (sentinelRect.top <= window.innerHeight + 300 && sentinelRect.bottom >= -300) infiniteTriggerNextPage();
                       });
                   }
 
@@ -427,7 +473,7 @@ jQuery(window).on('elementor/frontend/init', function () {
                 }
 
                 // === Insert Loader (bottom) if not exists ===
-                if (!$this.find('.fpg-loader-bottom').length) {
+                if (isAppend && !$this.find('.fpg-loader-bottom').length) {
                     postsContainer.after('<div class="fpg-loader-bottom"><div class="fpg-spinner"></div></div>');
                 }
 
@@ -494,11 +540,13 @@ jQuery(window).on('elementor/frontend/init', function () {
                   if (nextPage >= totalPages) {
                     // all pages loaded → cleanup
                     if (io) { io.disconnect(); io = null; }
+                    infiniteTriggerNextPage = null;
                     $this.find('.fpg-infinite-sentinel').remove();
                     $(window).off('scroll.fpgBottom-' + uniqueId);
                   }
 
                 } else {
+                  infiniteTriggerNextPage = null;
                   paginationContainer.empty();
                   $this.find('.fpg-load-more').closest('.fpg-load-more-wrap').remove();
                   $this.find('.fpg-infinite-sentinel').remove();
@@ -517,6 +565,8 @@ jQuery(window).on('elementor/frontend/init', function () {
 
             },
             error: function (xhr, status, error) {
+              if (status === 'abort') return;
+
               console.log("AJAX Error: ", xhr.responseText);
 
               if (window.FPGAjaxRecovery.isNonceExpired(xhr)) {
@@ -527,8 +577,37 @@ jQuery(window).on('elementor/frontend/init', function () {
                 return;
               }
 
-              postsContainer.html('<p>' + WPPostGrid.escHTML('Error loading posts.') + '</p>');
+              if (isAppend && effectiveMode === 'infinite' && infiniteTriggerNextPage && infiniteRetryCount < 3) {
+                infiniteRetryCount++;
+                infiniteRetryTimer = setTimeout(function () {
+                  infiniteRetryTimer = null;
+                  if (infiniteTriggerNextPage) infiniteTriggerNextPage();
+                }, 600 * Math.pow(2, infiniteRetryCount - 1));
+              } else if (!isAppend) {
+                postsContainer.html('<p>' + WPPostGrid.escHTML('Error loading posts.') + '</p>');
+              } else {
+                $this.find('.fpg-loader-bottom').remove();
+              }
+
+              $this.removeClass('loading');
               resetContainerHeight();
+            },
+            complete: function (xhr, status) {
+              if (thisRequestSerial !== requestSerial) return;
+
+              isGridLoading = false;
+              isAppendLoading = false;
+              currentAjaxRequest = null;
+
+              if (status === 'success' && isAppend && effectiveMode === 'infinite' && infiniteTriggerNextPage) {
+                setTimeout(function () {
+                  const sentinel = $this.find('.fpg-infinite-sentinel').get(0);
+                  if (!sentinel || !infiniteTriggerNextPage) return;
+
+                  const sentinelRect = sentinel.getBoundingClientRect();
+                  if (sentinelRect.top <= window.innerHeight + 300 && sentinelRect.bottom >= -300) infiniteTriggerNextPage();
+                }, 100);
+              }
             }
           });
 

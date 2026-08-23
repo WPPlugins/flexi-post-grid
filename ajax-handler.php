@@ -1,11 +1,112 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) { exit; } // Exit if accessed directly
 
+/**
+ * Return a cache version that changes with the attachment or its source file.
+ */
+function flexipostgridbuilder_get_image_cache_version( $attachment_id ) {
+    $attachment_id = absint( $attachment_id );
+    if ( ! $attachment_id ) { return ''; }
+
+    $modified = (int) get_post_modified_time( 'U', true, $attachment_id );
+    $file     = get_attached_file( $attachment_id, true );
+    $filetime = ( $file && file_exists( $file ) ) ? (int) filemtime( $file ) : 0;
+
+    return $attachment_id . '-' . max( $modified, $filetime );
+}
+
+/**
+ * Add the attachment cache version without removing existing URL arguments.
+ */
+function flexipostgridbuilder_version_image_url( $url, $attachment_id ) {
+    $version = flexipostgridbuilder_get_image_cache_version( $attachment_id );
+    return ( $url && $version ) ? add_query_arg( 'fpgv', $version, $url ) : $url;
+}
+
+/**
+ * Confirm that a cached JPEG is complete before it is returned to the browser.
+ */
+function flexipostgridbuilder_is_valid_cached_jpeg( $path ) {
+    if ( ! $path || ! is_file( $path ) || ! is_readable( $path ) ) { return false; }
+
+    $file_size = @filesize( $path ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+    if ( false === $file_size || $file_size < 4 ) { return false; }
+
+    $image_size = function_exists( 'wp_getimagesize' ) ? wp_getimagesize( $path ) : @getimagesize( $path ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+    if ( false === $image_size || empty( $image_size[0] ) || empty( $image_size[1] ) || empty( $image_size[2] ) || IMAGETYPE_JPEG !== (int) $image_size[2] ) { return false; }
+
+    $handle = @fopen( $path, 'rb' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.file_system_operations_fopen
+    if ( ! $handle ) { return false; }
+
+    $end = ( 0 === fseek( $handle, -2, SEEK_END ) ) ? fread( $handle, 2 ) : ''; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fread
+    fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+
+    return "\xFF\xD9" === $end;
+}
+
+/**
+ * Generate to a unique temporary JPEG, validate it and atomically publish it.
+ */
+function flexipostgridbuilder_generate_cached_image( $src_path, $dest_path, $dest_url, $width, $height ) {
+    $width  = absint( $width );
+    $height = absint( $height );
+    if ( ! $src_path || ! file_exists( $src_path ) || ! $width || ! $height ) { return ''; }
+
+    $dest_dir = dirname( $dest_path );
+    if ( ! is_dir( $dest_dir ) ) { wp_mkdir_p( $dest_dir ); }
+    if ( ! is_dir( $dest_dir ) || ! wp_is_writable( $dest_dir ) ) { return ''; }
+
+    clearstatcache( true, $dest_path );
+    if ( flexipostgridbuilder_is_valid_cached_jpeg( $dest_path ) ) {
+        return esc_url_raw( add_query_arg( 'fpgv', (int) filemtime( $dest_path ), $dest_url ) );
+    }
+
+    $tmp_name   = wp_unique_filename( $dest_dir, pathinfo( $dest_path, PATHINFO_FILENAME ) . '-tmp.jpg' );
+    $tmp_path   = trailingslashit( $dest_dir ) . $tmp_name;
+    $saved_path = '';
+    $editor     = wp_get_image_editor( $src_path );
+
+    if ( ! is_wp_error( $editor ) ) {
+        if ( method_exists( $editor, 'set_quality' ) ) { $editor->set_quality( 90 ); }
+        $resized = $editor->resize( $width, $height, true );
+
+        if ( ! is_wp_error( $resized ) ) {
+            $saved = $editor->save( $tmp_path, 'image/jpeg' );
+
+            if ( ! is_wp_error( $saved ) && ! empty( $saved['path'] ) && flexipostgridbuilder_is_valid_cached_jpeg( $saved['path'] ) ) {
+                $saved_path = $saved['path'];
+
+                if ( ! @rename( $saved_path, $dest_path ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.rename_rename
+                    clearstatcache( true, $dest_path );
+
+                    if ( ! flexipostgridbuilder_is_valid_cached_jpeg( $dest_path ) ) {
+                        if ( file_exists( $dest_path ) ) { wp_delete_file( $dest_path ); }
+                        @rename( $saved_path, $dest_path ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.rename_rename
+                    }
+                }
+            }
+        }
+    }
+
+    foreach ( array_unique( array_filter( array( $tmp_path, $saved_path ) ) ) as $temporary_path ) {
+        if ( $temporary_path !== $dest_path && file_exists( $temporary_path ) ) { wp_delete_file( $temporary_path ); }
+    }
+
+    clearstatcache( true, $dest_path );
+
+    return flexipostgridbuilder_is_valid_cached_jpeg( $dest_path )
+        ? esc_url_raw( add_query_arg( 'fpgv', (int) filemtime( $dest_path ), $dest_url ) )
+        : '';
+}
+
 // Load posts (already prefixed)
 add_action( 'wp_ajax_flexipostgridbuilder_load_posts', 'flexipostgridbuilder_load_posts' );
 add_action( 'wp_ajax_nopriv_flexipostgridbuilder_load_posts', 'flexipostgridbuilder_load_posts' ); // For non-logged-in users
 
 function flexipostgridbuilder_load_posts() {
+    $fpg_buffer_level = ob_get_level();
+    ob_start();
+
     // Nonce – put first so the sniff sees it
     check_ajax_referer( 'flexipostgridbuilder_grid_nonce', 'security' );
 
@@ -88,6 +189,11 @@ function flexipostgridbuilder_load_posts() {
 
     $post_order = isset( $req['post_order'] ) ? strtoupper( sanitize_text_field( $req['post_order'] ) ) : 'DESC';
     $post_order = in_array( $post_order, $allowed_order, true ) ? $post_order : 'DESC';
+
+    $random_seed = isset( $req['random_seed'] ) ? absint( $req['random_seed'] ) : 0;
+    if ( $random_seed < 1 || $random_seed > 2147483646 ) {
+        $random_seed = max( 1, (int) hexdec( substr( md5( $unique_id . '|' . $post_type . '|' . $category ), 0, 7 ) ) );
+    }
 
     // -------- Read more (two UI variants) --------
     if ( in_array( $grid_style, array( 'news-grid-layout-2', 'news-grid-layout' ), true ) ) {
@@ -194,6 +300,12 @@ function flexipostgridbuilder_load_posts() {
         'order'               => $post_order,
         'orderby'             => $sort_by,
     );
+
+    if ( 'rand' === $sort_by ) {
+        $args['orderby'] = 'RAND(' . $random_seed . ')';
+    } else {
+        $args['orderby'] = array( $sort_by => $post_order, 'ID' => $post_order );
+    }
 
     // Exclude posts - limit IDs to avoid heavy WP_Query NOT IN performance issue.
     if ( ! empty( $exclude_posts ) ) {
@@ -413,44 +525,29 @@ function flexipostgridbuilder_load_posts() {
                         if ( $w && ! $h ) { $h = $w; }
                         if ( $h && ! $w ) { $w = $h; }
 
-                        $full = wp_get_attachment_image_src( $image_id, 'full' );
-                        if ( ! empty( $full[0] ) ) {
-                            $uploads  = wp_upload_dir();
-                            $src_path = str_replace( $uploads['baseurl'], $uploads['basedir'], $full[0] );
-                            if ( ! empty( $uploads['path'] ) && ! file_exists( $uploads['path'] ) ) {
-                                wp_mkdir_p( $uploads['path'] );
-                            }
-                            $thumbnail_modified = get_post_modified_time( 'U', true, $post_id );
-                            $dest_name = 'wppostgrid-' . 
-                                (int) $post_id . '-' . 
-                                $w . 'x' . $h . '-' . 
-                                $thumbnail_modified . '.jpg';
-                            $dest_path = trailingslashit( $uploads['path'] ) . $dest_name;
-                            $dest_url  = trailingslashit( $uploads['url'] )  . $dest_name;
+                        $src_path = get_attached_file( $image_id, true );
 
-                            if ( file_exists( $dest_path ) ) {
-                                $image_url = esc_url( add_query_arg( 'v', filemtime( $dest_path ), $dest_url ) );
-                            } else {
-                                $editor = wp_get_image_editor( $src_path );
-                                if ( ! is_wp_error( $editor ) ) {
-                                    if ( method_exists( $editor, 'set_quality' ) ) {
-                                        $editor->set_quality( 90 );
-                                    }
-                                    $editor->resize( $w, $h, true );
-                                    $saved = $editor->save( $dest_path );
-                                    if ( ! is_wp_error( $saved ) && ! empty( $saved['path'] ) ) {
-                                        $image_url = esc_url( add_query_arg(
-                                            'v',
-                                            filemtime( $saved['path'] ),
-                                            str_replace( $uploads['basedir'], $uploads['baseurl'], $saved['path'] )
-                                        ) );
-                                    }
-                                }
+                        if ( $src_path && file_exists( $src_path ) ) {
+                            $uploads = wp_upload_dir();
+
+                            if ( empty( $uploads['error'] ) && ! empty( $uploads['path'] ) && ! empty( $uploads['url'] ) ) {
+                                $version   = flexipostgridbuilder_get_image_cache_version( $image_id );
+                                $dest_name = 'wppostgrid-' . (int) $post_id . '-' . $w . 'x' . $h . '-' . sanitize_file_name( $version ) . '.jpg';
+                                $dest_path = trailingslashit( $uploads['path'] ) . $dest_name;
+                                $dest_url  = trailingslashit( $uploads['url'] ) . $dest_name;
+                                $image_url = flexipostgridbuilder_generate_cached_image( $src_path, $dest_path, $dest_url, $w, $h );
                             }
                         }
                     } else {
                         // Normal registered sizes (thumbnail/medium/large/full)
                         $image_url = get_the_post_thumbnail_url( $post_id, $image_resolution );
+                        $image_url = flexipostgridbuilder_version_image_url( $image_url, $image_id );
+                    }
+
+                    // Fall back to the original attachment if a requested size cannot be generated.
+                    if ( ! $image_url ) {
+                        $image_url = wp_get_attachment_image_url( $image_id, 'full' );
+                        $image_url = flexipostgridbuilder_version_image_url( $image_url, $image_id );
                     }
                 }
 
@@ -522,63 +619,16 @@ function flexipostgridbuilder_load_posts() {
                         // If no resize requested (full or invalid) → use original placeholder directly
                         if ( ! $wph || ! $hph ) {
                             $image_url = esc_url_raw( $default_image_url );
-
-                        } else {
-
-                            $dest_name = 'wppostgrid-ph-' . $wph . 'x' . $hph . '.jpg';
+                        } elseif ( empty( $uploads['error'] ) && ! empty( $uploads['path'] ) && ! empty( $uploads['url'] ) ) {
+                            $placeholder_version = (int) filemtime( $default_image_full_path );
+                            $dest_name = 'wppostgrid-ph-' . $wph . 'x' . $hph . '-' . $placeholder_version . '.jpg';
                             $dest_path = trailingslashit( $uploads['path'] ) . $dest_name;
                             $dest_url  = trailingslashit( $uploads['url'] ) . $dest_name;
+                            $image_url = flexipostgridbuilder_generate_cached_image( $default_image_full_path, $dest_path, $dest_url, $wph, $hph );
 
-                            // If file already exists and is a valid (non-empty) image, reuse it
-                            if ( file_exists( $dest_path ) && filesize( $dest_path ) > 5000 ) {
-
-                                $image_url = esc_url_raw(
-                                    add_query_arg( 'v', filemtime( $dest_path ), $dest_url )
-                                );
-
-                            } else {
-
-                                // Generate / regenerate resized placeholder safely
-                                $editor = wp_get_image_editor( $default_image_full_path );
-
-                                if ( ! is_wp_error( $editor ) ) {
-                                    if ( method_exists( $editor, 'set_quality' ) ) {
-                                        $editor->set_quality( 90 );
-                                    }
-
-                                    $editor->resize( $wph, $hph, true );
-                                    $saved = $editor->save( $dest_path );
-
-                                    if ( ! is_wp_error( $saved ) && ! empty( $saved['path'] ) ) {
-                                        $generated = $saved['path'];
-
-                                        // Wait a tiny bit until file is fully written (avoid 0-byte image)
-                                        $max_wait_ms = 200; // total wait ~200ms max
-                                        $step_ms     = 10;
-
-                                        while ( $max_wait_ms > 0 && file_exists( $generated ) && filesize( $generated ) < 5000 ) {
-                                            usleep( $step_ms * 1000 ); // microseconds
-                                            clearstatcache();
-                                            $max_wait_ms -= $step_ms;
-                                        }
-
-                                        if ( file_exists( $generated ) && filesize( $generated ) > 5000 ) {
-                                            $image_url = esc_url_raw(
-                                                add_query_arg(
-                                                    'v',
-                                                    filemtime( $generated ),
-                                                    str_replace( $uploads['basedir'], $uploads['baseurl'], $generated )
-                                                )
-                                            );
-                                        }
-                                    }
-                                }
-
-                                // If something failed, fall back to original placeholder URL
-                                if ( empty( $image_url ) ) {
-                                    $image_url = esc_url_raw( $default_image_url );
-                                }
-                            }
+                            if ( ! $image_url ) { $image_url = esc_url_raw( $default_image_url ); }
+                        } else {
+                            $image_url = esc_url_raw( $default_image_url );
                         }
 
                     } else {
@@ -626,6 +676,7 @@ function flexipostgridbuilder_load_posts() {
 
             // Collect
             $response['posts'][] = array(
+                'id' => $post_id,
                 'title' => $clean_title,
                 'title_html'     => $title_html,
                 'excerpt'        => $show_excerpt ? wp_trim_words( get_the_excerpt(), $excerpt_length ) : '',
@@ -648,6 +699,7 @@ function flexipostgridbuilder_load_posts() {
         $response['editor_mode'] = true;
     }
 
+    while ( ob_get_level() > $fpg_buffer_level ) { ob_end_clean(); }
     wp_send_json( $response ); // keep original contract (no extra wrapper)
     wp_die();
 }
@@ -740,26 +792,15 @@ function flexipostgridbuilder_refresh_nonce() {
 }
 
 /**
- * Clear thumbnail cache when featured image updates
+ * Clear only the affected post cache when its featured-image relationship changes.
  */
-add_action( 'set_post_thumbnail', 'flexipostgridbuilder_clear_thumbnail_cache', 10, 2 );
-add_action( 'delete_post_thumbnail', 'flexipostgridbuilder_clear_thumbnail_cache', 10, 1 );
-add_action( 'save_post', 'flexipostgridbuilder_clear_thumbnail_cache', 20, 1 );
+add_action( 'added_post_meta', 'flexipostgridbuilder_clear_thumbnail_cache', 10, 4 );
+add_action( 'updated_post_meta', 'flexipostgridbuilder_clear_thumbnail_cache', 10, 4 );
+add_action( 'deleted_post_meta', 'flexipostgridbuilder_clear_thumbnail_cache', 10, 4 );
 
-function flexipostgridbuilder_clear_thumbnail_cache( $post_id ) {
+function flexipostgridbuilder_clear_thumbnail_cache( $meta_id, $post_id, $meta_key ) {
+    if ( '_thumbnail_id' !== $meta_key || ! $post_id ) { return; }
 
-    if ( ! $post_id ) {
-        return;
-    }
-
-    // Clear WordPress post cache
     clean_post_cache( $post_id );
-
-    // Clear object cache
     wp_cache_delete( $post_id, 'post_meta' );
-
-    // Optional: clear full object cache systems
-    if ( function_exists( 'wp_cache_flush' ) ) {
-        wp_cache_flush();
-    }
 }

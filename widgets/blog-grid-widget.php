@@ -194,8 +194,9 @@ class Blog_Grid_Widget extends Widget_Base {
         $fpg_runtime_title_tag       = $title_tag;
         $fpg_runtime_fallback_image  = $settings['fallback_image']['url'] ?? '';
 
-        
-        echo '<div class="blog-grid-filter" data-unique-id="' . esc_attr($unique_id) . '">';
+        // Render the existing loader immediately instead of waiting for deferred JS.
+        echo '<div class="blog-grid-filter loading" data-unique-id="' . esc_attr($unique_id) . '">';
+        // Always show for 'post' type and check archive for custom post types
         // Always show for 'post' type and check archive for custom post types
         if ($post_type === 'post' || (post_type_exists($post_type) && get_post_type_object($post_type)->has_archive)) {
             // Get taxonomy for the selected post type
