@@ -3,10 +3,9 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit; // Exit if accessed directly
 }
 // Query for static preview inside Elementor editor
-$query = new WP_Query( [
-    'post_type'      => $post_type,
-    'posts_per_page' => $posts_per_page,
-] );
+$query = flexipostgridbuilder_get_posts_response( array( 'post_type' => $post_type, 'posts_per_page' => $posts_per_page ) + array_intersect_key( $settings, array_flip( array(
+    'post_order', 'sort_by', 'include_categories', 'exclude_categories', 'include_posts', 'exclude_posts', 'post_offset',
+) ) ), true );
 
 // Fallback image URL
 $fallback_image = isset( $settings['fallback_image']['url'] )
@@ -159,6 +158,7 @@ if ( $query->have_posts() ) {
 } else {
     echo '<p>' . esc_html__( 'No posts found.', 'flexi-post-grid' ) . '</p>';
 }
+wp_reset_postdata();
 echo '</div>'; // Close container
 ?>
 

@@ -135,8 +135,7 @@ class Blog_Grid_Widget extends Widget_Base {
         $is_editor = \Elementor\Plugin::$instance->editor->is_edit_mode();
         
         // ===== Taxonomy Setup ===== //
-        $taxonomies = get_object_taxonomies($post_type, 'names');
-        $taxonomy = ($post_type === 'post') ? 'category' : (!empty($taxonomies) ? $taxonomies[0] : '');
+        $taxonomy = flexipostgridbuilder_grid_taxonomy( $post_type );
         
         // Title settings
         $show_title = isset($settings['show_title']) && $settings['show_title'] === 'yes';
@@ -156,7 +155,7 @@ class Blog_Grid_Widget extends Widget_Base {
 
         
         // ===== Dynamic Category Options Update ===== //
-        $categories = get_terms(['taxonomy' => $taxonomy, 'hide_empty' => true]);
+        $categories = $taxonomy ? get_terms(['taxonomy' => $taxonomy, 'hide_empty' => true]) : [];
         $options = [];
         
         if (!is_wp_error($categories)) {
@@ -194,13 +193,11 @@ class Blog_Grid_Widget extends Widget_Base {
         $fpg_runtime_title_tag       = $title_tag;
         $fpg_runtime_fallback_image  = $settings['fallback_image']['url'] ?? '';
 
-        // Render the existing loader immediately instead of waiting for deferred JS.
+        // Keep the existing loader active until the first grid layout is ready.
         echo '<div class="blog-grid-filter loading" data-unique-id="' . esc_attr($unique_id) . '">';
         // Always show for 'post' type and check archive for custom post types
         // Always show for 'post' type and check archive for custom post types
-        if ($post_type === 'post' || (post_type_exists($post_type) && get_post_type_object($post_type)->has_archive)) {
-            // Get taxonomy for the selected post type
-            $taxonomy = ($post_type === 'post') ? 'category' : get_object_taxonomies($post_type, 'names')[0];
+        if ( $taxonomy && ( 'post' === $post_type || ( post_type_exists( $post_type ) && get_post_type_object( $post_type )->has_archive ) ) ) {
             
             $categories = get_terms([
                 'taxonomy'   => $taxonomy,
@@ -229,7 +226,7 @@ class Blog_Grid_Widget extends Widget_Base {
             
             // Output HTML
             if (!empty($filtered_categories)) {
-                echo '<ul class="category-filter" data-unique-id="' . esc_attr($unique_id) . '">';
+                echo '<ul class="category-filter" data-unique-id="' . esc_attr($unique_id) . '" style="display:' . ( 'yes' === $show_filter ? 'flex' : 'none' ) . ';">';
                 echo '<li data-category="all" class="active">' . esc_html__('All', 'flexi-post-grid') . '</li>'; // Localized “All”
                 foreach ($filtered_categories as $category) {
                     echo '<li data-category="' . esc_attr($category->slug) . '">' . esc_html($category->name) . '</li>';

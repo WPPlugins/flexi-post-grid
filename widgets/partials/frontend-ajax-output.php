@@ -40,7 +40,23 @@ $__load_label = ! empty( $settings['load_more_text'] )
     ? $settings['load_more_text']
     : esc_html__( 'Load More', 'flexi-post-grid' );
 
-echo '<div id="' . esc_attr( $unique_id ) . '" class="blog-posts-container ' . esc_attr( $grid_style ) . '" 
+$fpg_initial_html = '';
+$fpg_initial_state = null;
+$fpg_initial_pages = 1;
+$fpg_random_seed = 0;
+$fpg_initial_gap = max( 0, $user_gutter );
+
+// Cached random results would change the existing per-visit shuffle behavior.
+if ( ( $settings['sort_by'] ?? 'date' ) !== 'rand' ) {
+    require __DIR__ . '/frontend-initial-output.php';
+}
+
+$style_vars = preg_replace( '/gap:[^;]*;/', 'gap:' . $fpg_initial_gap . 'px;', $style_vars );
+$fpg_separator_classes = ( ( $settings['show_date_separator'] ?? '' ) === 'yes' ? '' : ' hide-date-separator' ) . ( ( $settings['show_categroy_separator'] ?? '' ) === 'yes' ? '' : ' hide-category-separator' );
+
+echo '<div id="' . esc_attr( $unique_id ) . '" class="blog-posts-container ' . esc_attr( $grid_style . $fpg_separator_classes ) . '"
+        data-fpg-initial="' . esc_attr( wp_json_encode( $fpg_initial_state ) ) . '"
+        data-random-seed="' . esc_attr( $fpg_random_seed ) . '" 
         data-unique-id="' . esc_attr( $unique_id ) . '"
         data-posts-per-page="' . esc_attr( $posts_per_page ) . '" 
         data-post-type="' . esc_attr( $post_type ) . '" 
@@ -96,11 +112,11 @@ echo '<div id="' . esc_attr( $unique_id ) . '" class="blog-posts-container ' . e
         data-disable-thumbnail-click="' . esc_attr( isset( $settings['disable_thumbnail_click'] ) ? $settings['disable_thumbnail_click'] : '' ) . '"
         data-disable-meta-click="' . esc_attr( isset( $settings['disable_meta_click'] ) ? $settings['disable_meta_click'] : '' ) . '"
         data-meta-options=\'' . esc_attr( wp_json_encode( is_array( $meta_options ) ? $meta_options : [] ) ) . '\''. ' style="' . esc_attr( $style_vars ) . '">
-    </div>';
+    ' . $fpg_initial_html . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Initial HTML is escaped during assembly in frontend-initial-output.php; SVG icons use Elementor's renderer.
 
  if ( $__show_pagination && 'load_more' === $__pagination_mode ) : ?>
     <div class="fpg-load-more-wrap">
-        <button type="button" class="fpg-load-more"><?php echo esc_html( $__load_label ); ?></button>
+        <button type="button" class="fpg-load-more<?php echo $fpg_initial_pages <= 1 ? ' is-hidden' : ''; ?>" <?php disabled( $fpg_initial_pages <= 1 ); ?>><?php echo esc_html( $__load_label ); ?></button>
     </div>
 
 <?php elseif ( $__show_pagination && 'infinite' === $__pagination_mode ) : ?>
@@ -109,5 +125,14 @@ echo '<div id="' . esc_attr( $unique_id ) . '" class="blog-posts-container ' . e
 <?php endif; ?>
 
 <?php if ( $__show_pagination && 'pagination' === $__pagination_mode ) : ?>
-    <div id="pagination-<?php echo esc_attr( $unique_id ); ?>" class="pagination1"></div>
+    <div id="pagination-<?php echo esc_attr( $unique_id ); ?>" class="pagination1"><?php
+    if ( ! empty( $fpg_initial_state['posts'] ) ) {
+        echo '<div class="pagination">';
+        for ( $fpg_page = 1; $fpg_page <= min( 4, max( 1, $fpg_initial_pages ) ); $fpg_page++ ) {
+            echo '<button class="page-number' . ( 1 === $fpg_page ? ' active' : '' ) . '" data-page="' . esc_attr( $fpg_page ) . '">' . esc_html( $fpg_page ) . '</button>';
+        }
+        if ( $fpg_initial_pages > 1 ) { echo '<button class="next-page" data-page="2">Next</button>'; }
+        echo '</div>';
+    }
+    ?></div>
 <?php endif; ?>

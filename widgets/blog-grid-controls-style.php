@@ -879,16 +879,6 @@ $this->add_group_control(
     ]
 );
 
-// Box Shadow
-$this->add_group_control(
-    Group_Control_Box_Shadow::get_type(),   
-    [
-        'name'     => 'grid_text_wrapper_box_shadow',
-        'label'    => __('Box Shadow', 'flexi-post-grid'),
-        'selector' => '{{WRAPPER}} .news-grid-content',
-    ]
-);
-
 $this->end_controls_section();
 
 

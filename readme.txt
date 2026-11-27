@@ -2,9 +2,9 @@
 Contributors: creativewebui
 Tags: post grid, quick view popup, blog grid, post slider, product grid
 Requires at least: 5.6
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.3.2
+Stable tag: 1.3.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -211,6 +211,17 @@ Yes. Filtering and pagination are AJAX-powered for a smoother browsing experienc
 
 == Changelog ==
 
+= 1.3.3 =
+* Tested compatibility with WordPress 7.2.
+* Improved initial grid loading by rendering the first page of posts on the server, reducing unnecessary initial AJAX requests. Random sorting keeps its per-visit shuffle.
+* Improved initial loader timing and grid reveal transitions.
+* Fixed category filters when using Include Posts (IDs). Exclusions and category filters now apply before offset and pagination, while preserving the selected post order.
+* Fixed the Elementor preview to respect post selections, category filters, sorting, and offset. Fixed sorting by author on the frontend.
+* Fixed the category filter bar showing briefly on page load when disabled.
+* Improved AJAX nonce recovery for logged-out visitors, including visitors on cached pages.
+* Improved Infinite Scroll recovery after temporary AJAX failures.
+* Fixed duplicate Grid Text Wrapper Box Shadow control registration causing Elementor PHP notices, while preserving existing settings.
+
 = 1.3.2 =
 * Tested compatibility with WordPress 7.1.
 * Fixed the initial pagination markup flash before the AJAX loader.
@@ -253,6 +264,9 @@ Yes. Filtering and pagination are AJAX-powered for a smoother browsing experienc
 * Initial release: Elementor grid widget with AJAX filters, pagination, overlays, animations, and custom fields.
 
 == Upgrade Notice ==
+
+= 1.3.3 =
+Improved initial grid loading, AJAX nonce recovery, category filtering, pagination, Infinite Scroll reliability, and Elementor preview consistency. Fixed duplicate Box Shadow controls.
 
 = 1.3.2 =
 Improved Infinite Scroll reliability, thumbnail cache integrity, frontend loading, and WordPress 7.1 compatibility.

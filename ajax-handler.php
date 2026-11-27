@@ -104,14 +104,28 @@ add_action( 'wp_ajax_flexipostgridbuilder_load_posts', 'flexipostgridbuilder_loa
 add_action( 'wp_ajax_nopriv_flexipostgridbuilder_load_posts', 'flexipostgridbuilder_load_posts' ); // For non-logged-in users
 
 function flexipostgridbuilder_load_posts() {
-    $fpg_buffer_level = ob_get_level();
-    ob_start();
-
-    // Nonce – put first so the sniff sees it
     check_ajax_referer( 'flexipostgridbuilder_grid_nonce', 'security' );
-
-    // Work from a local copy (never touch $_POST again)
     $req = ! empty( $_POST ) ? wp_unslash( $_POST ) : array();
+    wp_send_json( flexipostgridbuilder_get_posts_response( $req ) );
+}
+
+// Shared by initial HTML and AJAX; accepts unslashed request values.
+function flexipostgridbuilder_grid_taxonomy( $post_type ) {
+    $names = get_object_taxonomies( $post_type, 'names' );
+    foreach ( $names as $name ) {
+        if ( is_taxonomy_hierarchical( $name ) ) { return $name; }
+    }
+    return $names ? reset( $names ) : '';
+}
+
+function flexipostgridbuilder_get_posts_response( array $req, $query_only = false ) {
+    $fpg_buffer_level = ob_get_level();
+    $fpg_globals = array();
+    foreach ( array( 'post', 'id', 'authordata', 'currentday', 'currentmonth', 'page', 'pages', 'multipage', 'more', 'numpages' ) as $key ) {
+        $fpg_globals[$key] = array( array_key_exists( $key, $GLOBALS ), $GLOBALS[$key] ?? null );
+    }
+    ob_start();
+    try {
 
     // Small helper for yes/true/1 flags
     $yn = static function( $key ) use ( $req ) {
@@ -181,7 +195,7 @@ function flexipostgridbuilder_load_posts() {
     $hover_animation = isset( $req['hover_animation'] ) ? sanitize_text_field( $req['hover_animation'] ) : '';
 
     /** Sorting: whitelist */
-    $allowed_sort  = array( 'date', 'title', 'modified', 'comment_count', 'menu_order', 'rand' );
+    $allowed_sort  = array( 'date', 'title', 'author', 'modified', 'comment_count', 'menu_order', 'rand' );
     $allowed_order = array( 'ASC', 'DESC' );
 
     $sort_by = isset( $req['sort_by'] ) ? strtolower( sanitize_key( $req['sort_by'] ) ) : 'date';
@@ -284,11 +298,7 @@ function flexipostgridbuilder_load_posts() {
 
 
     // ----- Taxonomy detection (use the *real* CPT taxonomy) -----
-    $taxonomy = 'category';
-    if ( 'post' !== $post_type ) {
-        $taxes    = get_object_taxonomies( $post_type, 'names' );
-        $taxonomy = ( ! empty( $taxes ) ) ? reset( $taxes ) : '';
-    }
+    $taxonomy = flexipostgridbuilder_grid_taxonomy( $post_type );
 
     // -------- Query args --------
     $args = array(
@@ -325,9 +335,7 @@ function flexipostgridbuilder_load_posts() {
         $args['order']   = 'ASC';
     }
 
-    if ( ! empty( $include_posts ) ) {
-        $taxonomy = ''; // disables taxonomy filtering
-    }
+    // Manual IDs and taxonomy restrictions apply together.
 
     // Build optimized tax_query only when taxonomy filters are actually used.
     $tax_query = array();
@@ -359,17 +367,10 @@ function flexipostgridbuilder_load_posts() {
         }
 
         if ( 'all' !== $category ) {
-            $category_term = get_term_by( 'slug', $category, $taxonomy );
-
-            if ( $category_term && ! is_wp_error( $category_term ) ) {
-                $tax_query[] = array(
-                    'taxonomy'         => $taxonomy,
-                    'field'            => 'term_id',
-                    'terms'            => array( absint( $category_term->term_id ) ),
-                    'operator'         => 'IN',
-                    'include_children' => false,
-                );
-            }
+            $tax_query[] = array(
+                'taxonomy' => $taxonomy, 'field' => 'slug', 'terms' => array( $category ),
+                'operator' => 'IN', 'include_children' => false,
+            );
         }
 
         if ( ! empty( $category_ids ) ) {
@@ -401,30 +402,13 @@ function flexipostgridbuilder_load_posts() {
      */
     if ( ! empty( $include_posts ) ) {
 
-        // Remove excluded IDs from included list
-        if ( ! empty( $exclude_posts ) ) {
-            $include_posts = array_values( array_diff( $include_posts, $exclude_posts ) );
-        }
-
-        // If you want category filter to work with Include Posts:
-        // We must filter the included IDs by tax_query/category, then slice.
-        $ids_source = $include_posts;
-
-        if ( ! empty( $args['tax_query'] ) || ( isset( $category ) && 'all' !== $category ) ) {
-
-            $id_args = $args;
-
-            $id_args['fields']         = 'ids';
-            $id_args['posts_per_page'] = -1;
-            $id_args['paged']          = 1;
-            $id_args['no_found_rows']  = true;
-
-            $id_args['post__in'] = $include_posts;
-            $id_args['orderby']  = 'post__in';
-            $id_args['order']    = 'ASC';
-
-            $matched_ids = get_posts( $id_args );
-            $ids_source  = is_array( $matched_ids ) ? array_values( $matched_ids ) : array();
+        $ids_source = array_values( array_diff( array_unique( $include_posts ), $exclude_posts ) );
+        if ( $ids_source ) {
+            $id_args = array_merge( $args, array(
+                'fields' => 'ids', 'posts_per_page' => -1, 'paged' => 1,
+                'no_found_rows' => true, 'suppress_filters' => false, 'post__in' => $ids_source,
+            ) );
+            $ids_source = array_values( array_intersect( $ids_source, get_posts( $id_args ) ) );
         }
 
         // Apply OFFSET + PAGED slicing on final IDs list
@@ -463,6 +447,7 @@ function flexipostgridbuilder_load_posts() {
 
     // ✅ NOW run WP_Query (final $args are ready)
     $query = new WP_Query( $args );
+    if ( $query_only ) { return $query; }
 
     // ✅ Total pages for NORMAL mode (include mode already computed above)
     if ( empty( $include_posts ) ) {
@@ -699,9 +684,13 @@ function flexipostgridbuilder_load_posts() {
         $response['editor_mode'] = true;
     }
 
-    while ( ob_get_level() > $fpg_buffer_level ) { ob_end_clean(); }
-    wp_send_json( $response ); // keep original contract (no extra wrapper)
-    wp_die();
+    return $response;
+    } finally {
+        while ( ob_get_level() > $fpg_buffer_level ) { ob_end_clean(); }
+        foreach ( $fpg_globals as $key => $saved ) {
+            if ( $saved[0] ) { $GLOBALS[$key] = $saved[1]; } else { unset( $GLOBALS[$key] ); }
+        }
+    }
 }
 
 /**
@@ -740,19 +729,7 @@ function flexipostgridbuilder_fetch_categories() {
         wp_die();
     }
 
-    // Determine taxonomy (prefer hierarchical like categories).
-    $taxonomy = '';
-
-    $tax_objects = get_object_taxonomies( $post_type, 'objects' );
-
-    if ( ! empty( $tax_objects ) ) {
-        foreach ( $tax_objects as $tax_obj ) {
-            if ( ! empty( $tax_obj->hierarchical ) && ! empty( $tax_obj->name ) && taxonomy_exists( $tax_obj->name ) ) {
-                $taxonomy = $tax_obj->name;
-                break;
-            }
-        }
-    }
+    $taxonomy = flexipostgridbuilder_grid_taxonomy( $post_type );
 
     // If selected post type has no hierarchical taxonomy, return empty options.
     // Example: pages usually do not have categories.
@@ -782,6 +759,7 @@ function flexipostgridbuilder_fetch_categories() {
 
 // Refresh AJAX nonce after login/session restore.
 add_action( 'wp_ajax_flexipostgridbuilder_refresh_nonce', 'flexipostgridbuilder_refresh_nonce' );
+add_action( 'wp_ajax_nopriv_flexipostgridbuilder_refresh_nonce', 'flexipostgridbuilder_refresh_nonce' );
 
 function flexipostgridbuilder_refresh_nonce() {
     wp_send_json_success(
